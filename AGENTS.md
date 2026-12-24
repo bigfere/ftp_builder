@@ -5,6 +5,7 @@
 ## 1. 项目概览
 
 - **项目**：BUILDUP v1.2.0 · 本地训练复盘与教练台。
+- **GitHub**：<https://github.com/bigfere/ftp_builder>（public · `main`；已含 MIT LICENSE；`.env`、`data/*.json`、`.env.*`（`.env.example` 除外）、`.venv`、`.tmp*` 已被忽略）。
 - **目标**：本地优先的 intervals.icu 训练工作台：每日复盘、长线目标/PMC、本地确定性自行车 FTP 教练（周一–周日整周计划、今日处方、力量打卡、骑后拉伸、批量 upsert 推送日历并同步 Zwift）。
 - **技术栈**：Python 3.10+（3.14.6 验证）/ FastAPI + httpx + Pydantic；原生 HTML/CSS/ES Modules，无构建；Chart.js 4.4.7 与 Barlow Condensed/Manrope 本地化；JSON 原子存储。
 - **启动**：`.\.venv\Scripts\python.exe run.py --port 8000` → `http://127.0.0.1:8000`（当前正式服务运行中，连接真实账户；只读使用）。
@@ -121,6 +122,7 @@
 
 ## 6. 变更日志（最近 10 次）
 
+- `[2026-12-25]` 初始化本地 Git 仓库并推送至 GitHub `bigfere/ftp_builder`（`main`，保留远端初始 MIT LICENSE）；公开文档已去除真实账户名与具体旧课程日期；确认 `.env`、真实 `data/*.json`、`.venv`、临时文件未入库。验证：远端 HEAD `47d6965`（首次推送）、GitHub 页面 HTTP 200、跟踪树无敏感文件。
 - `[2026-12-25]` v1.2.0：Slate Dark 全站配色（CSS tokens/硬编码色、Chart.js、favicon、品牌、theme-color、README/截图）；周一–周日周计划（默认下一训练周）+ 独立今日处方/每日兜底；批量推送 `/events/bulk?upsert=true`、固定 `buildup_coach_`、纯标准 Workout 描述、非 BUILDUP 冲突跳过、旧版课程跳过防重复、重推覆盖更新、mock 支持；测试与文档更新。涉及 `app/coach.py`、`app/coach_service.py`、`app/intervals.py`、`app/normalize.py`、`scripts/mock_intervals.py`、`scripts/coach_api_test.py`、`scripts/smoke_test.py`、`tests/test_coach.py`、`static/css/styles.css`、`static/js/charts.js`、`static/js/coach.js`、`static/index.html`、`static/favicon.svg`、`COACH_MODEL.md`、`README.md`、`docs/screenshots/*`、`AGENTS.md`。验证：单元 44、API 82、smoke 44/32、浏览器配色/推送/覆盖/响应式全通过；真实账户既有 3 条旧格式推送记录未被本轮修改，本轮无真实写入。
 - `[2026-12-25]` 初始化 AGENTS.md；记录 v1.1 教练系统与本次改造启动状态。涉及 `AGENTS.md`。
 - `[2026-12-25]` v1.1 交付：本地教练模型/服务、`03 教练中心`、今日无事件教练兜底、骑后拉伸计时器、力量打卡、推送确认、mock 场景与测试；文档 `COACH_MODEL.md`/README/截图。涉及 `app/coach.py`、`app/coach_service.py`、`static/js/coach*.js`、`static/js/daily.js`、`scripts/*coach*`、`tests/test_coach.py` 等。验证：43 单元、57 API、smoke 43/32、Playwright 主流程/边界/响应式通过；真实账户只读，无推送。
