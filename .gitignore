@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+.env.*
+!.env.example
+.env.demo
+data/*.json
+data/*.bak
+data/*.tmp
+data/demo/
+node_modules/
+.pytest_cache/
+.ruff_cache/
+.tmp*/
+.tmp_*
+*.bak

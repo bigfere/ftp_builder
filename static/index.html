@@ -1,0 +1,995 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f172a">
+  <meta name="description" content="BUILDUP — 基于 intervals.icu 的每日训练复盘、长线目标与本地 FTP 教练排课工作台">
+  <title>BUILDUP · 训练复盘台</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/static/fonts/manrope-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/static/fonts/barlow-condensed-600.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/css/styles.css">
+  <script src="/static/vendor/chart.umd.min.js" defer></script>
+  <script type="module" src="/static/js/app.js"></script>
+</head>
+<body>
+  <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M16 3v4M8 3v4M3 11h18"/></symbol>
+    <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M10 12h10M4 18h9M17 18h3"/><circle cx="15" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="15" cy="18" r="2"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></symbol>
+    <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.4l2.4 2.4 4.7-5.4"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.8L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.8a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a18 18 0 0 1-3.2 4.2M6.6 6.6A18.5 18.5 0 0 0 2 12s3.6 7 10 7a10.4 10.4 0 0 0 4.2-.9"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 3h7v7M10 14L21 3"/><path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+    <symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol>
+    <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 22c4.4 0 8-3.6 8-8 0-4-2.5-6.5-4.5-8.5-.7 2.2-2 3.3-3.2 3.8.3-3-1-5.6-3.8-7.3-.3 3.3-2.7 5.4-4 7.6C3.8 13 5 18 12 22z"/><path d="M12 18c2 0 3.5-1.5 3.5-3.5 0-1.7-1.1-2.8-2-3.7-.9 1.2-3.5 2-3.5 3.8 0 1.9 1.5 3.4 2 3.4z"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 22V4M4 4h13l-2 4 2 4H4"/></symbol>
+    <symbol id="i-bike" viewBox="0 0 24 24"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M15 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2z"/><path d="M12 17.5V14l-3-3 4-3 2 3h2"/></symbol>
+    <symbol id="i-run" viewBox="0 0 24 24"><circle cx="16.5" cy="4.5" r="2"/><path d="M8 21l3-6-1.5-3.5L13 8l3.5 3H20"/><path d="M8.5 12.5L6 15l-2 1M13 8l-3.5 1.5L8 12"/></symbol>
+    <symbol id="i-swim" viewBox="0 0 24 24"><circle cx="17" cy="6" r="2"/><path d="M2 17c2 0 2-2 4-2s2 2 4 2 2-2 4-2 2 2 4 2 2-2 4-2M2 22c2 0 2-2 4-2s2 2 4 2 2-2 4-2 2 2 4 2 2-2 4-2"/><path d="M4 12l5-4 4 3"/></symbol>
+    <symbol id="i-strength" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M21 21l-1-1M3 3l1 1M18 22l4-4M2 6l4-4M3 10l7-7M14 21l7-7"/><path d="M7 7l10 10"/></symbol>
+    <symbol id="i-lotus" viewBox="0 0 24 24"><path d="M12 20c-4 0-7-2.5-8-6 2.5-.5 5 .5 6.5 2.5C10 13 11 9.5 12 7c1 2.5 2 6 1.5 9.5C15 14.5 17.5 13.5 20 14c-1 3.5-4 6-8 6z"/><path d="M12 7c-1.5-2-1.2-4 .5-5.5C14 3 14.5 5.2 12 7z"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.8l2.85 5.77 6.37.93-4.61 4.49 1.09 6.34L12 17.34l-5.7 2.99 1.09-6.34-4.61-4.49 6.37-.93z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 2v6M15 2v6M6 8h12v3a6 6 0 0 1-12 0zM12 17v5"/></symbol>
+  </svg>
+
+  <div class="ambient" aria-hidden="true">
+    <span class="ambient-glow ambient-glow--one"></span>
+    <span class="ambient-glow ambient-glow--two"></span>
+    <span class="ambient-grid"></span>
+  </div>
+
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="侧边导航">
+      <a class="brand" href="#daily" data-view-link="daily" aria-label="BUILDUP 首页">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40"><rect width="40" height="40" rx="11" fill="currentColor"/><path d="M9 27l7-14 5 9 4-11 6 16" fill="none" stroke="#0f172a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="31" cy="11" r="2.6" fill="#0f172a"/></svg>
+        </span>
+        <span class="brand-text">
+          <strong>BUILDUP</strong>
+          <small>ENDURANCE TRAINING OS</small>
+        </span>
+      </a>
+
+      <div class="sidebar-label">WORKSPACE</div>
+      <nav class="side-nav" aria-label="主导航">
+        <button class="nav-item is-active" type="button" data-view="daily" aria-current="page">
+          <span class="nav-icon"><svg class="icon"><use href="#i-book"></use></svg></span>
+          <span class="nav-copy"><strong>每日复盘</strong><small>DAILY DEBRIEF</small></span>
+          <span class="nav-index">01</span>
+        </button>
+        <button class="nav-item" type="button" data-view="goals">
+          <span class="nav-icon"><svg class="icon"><use href="#i-target"></use></svg></span>
+          <span class="nav-copy"><strong>长线目标</strong><small>LONG GAME</small></span>
+          <span class="nav-index">02</span>
+        </button>
+        <button class="nav-item" type="button" data-view="coach">
+          <span class="nav-icon"><svg class="icon"><use href="#i-bolt"></use></svg></span>
+          <span class="nav-copy"><strong>教练中心</strong><small>COACH LAB</small></span>
+          <span class="nav-index">03</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-note">
+        <span class="sidebar-note-mark"><svg class="icon"><use href="#i-lock"></use></svg></span>
+        <p>本地优先。API Key 只保存在本机 <code>.env</code>，由 Python 代理转发，不会进入浏览器。</p>
+      </div>
+
+      <div class="sidebar-spacer"></div>
+
+      <button class="athlete-card" id="athleteCard" type="button" aria-label="打开连接设置">
+        <span class="avatar" id="sidebarAvatar">BU</span>
+        <span class="athlete-copy">
+          <strong id="sidebarName">等待连接</strong>
+          <small id="sidebarMeta"><i class="status-dot"></i><span>intervals.icu 未配置</span></small>
+        </span>
+        <span class="athlete-chevron"><svg class="icon"><use href="#i-chevron-right"></use></svg></span>
+      </button>
+      <div class="sidebar-foot">
+        <span>BUILDUP v1.2</span>
+        <span>LOCAL-FIRST</span>
+      </div>
+    </aside>
+
+    <div class="main-shell">
+      <header class="topbar">
+        <div class="topbar-left">
+          <a class="brand brand--mobile" href="#daily" data-view-link="daily" aria-label="BUILDUP 首页">
+            <span class="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 40 40"><rect width="40" height="40" rx="11" fill="currentColor"/><path d="M9 27l7-14 5 9 4-11 6 16" fill="none" stroke="#0f172a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="31" cy="11" r="2.6" fill="#0f172a"/></svg>
+            </span>
+            <strong>BUILDUP</strong>
+          </a>
+          <div class="topbar-context">
+            <span class="topbar-kicker" id="topbarContext">DAILY DEBRIEF</span>
+            <span class="topbar-slash">/</span>
+            <span class="sync-state" id="syncState"><i class="status-dot"></i><span>正在初始化</span></span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <button class="icon-btn topbar-refresh" id="refreshBtn" type="button" aria-label="刷新当前数据" title="刷新当前数据">
+            <svg class="icon"><use href="#i-refresh"></use></svg>
+          </button>
+          <button class="btn btn--ghost settings-trigger" id="settingsBtn" type="button" aria-label="打开连接设置">
+            <svg class="icon"><use href="#i-settings"></use></svg>
+            <span>设置</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- ============================== DAILY ============================== -->
+        <section class="view" id="view-daily" data-view-panel="daily" aria-labelledby="dayTitle">
+          <div class="page-head">
+            <div class="page-head-copy">
+              <div class="eyebrow"><span class="eyebrow-line"></span>DAILY DEBRIEF <span class="eyebrow-cn">/ 每日复盘</span></div>
+              <h1 class="page-title" id="dayTitle">正在读取日期…</h1>
+              <p class="page-sub">计划、完成与身体信号，一次看清。把今天的训练，变成明天的优势。</p>
+              <div class="day-hint" id="dayHint" hidden>
+                <svg class="icon"><use href="#i-info"></use></svg>
+                <span id="dayHintText"></span>
+              </div>
+            </div>
+            <div class="date-toolbar" aria-label="日期切换">
+              <div class="date-switch">
+                <button class="icon-btn" id="prevDayBtn" type="button" aria-label="前一天" title="前一天">
+                  <svg class="icon"><use href="#i-chevron-left"></use></svg>
+                </button>
+                <label class="date-field" for="dateInput">
+                  <svg class="icon"><use href="#i-calendar"></use></svg>
+                  <input type="date" id="dateInput" aria-label="选择要复盘的日期">
+                </label>
+                <button class="icon-btn" id="nextDayBtn" type="button" aria-label="后一天" title="后一天">
+                  <svg class="icon"><use href="#i-chevron-right"></use></svg>
+                </button>
+              </div>
+              <button class="btn btn--soft btn--today" id="todayBtn" type="button">回到今天</button>
+            </div>
+          </div>
+
+          <div id="dailyBanner" class="banner-slot" aria-live="polite"></div>
+
+          <section class="kpi-strip panel" aria-label="今日训练概览">
+            <div class="kpi">
+              <div class="kpi-head"><span>实际训练负荷</span><span class="kpi-tag">LOAD</span></div>
+              <div class="kpi-main"><span class="kpi-num" id="kpiLoad">--</span><span class="kpi-unit">TSS</span></div>
+              <div class="kpi-foot" id="kpiLoadMeta">等待同步</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-head"><span>训练时长</span><span class="kpi-tag">TIME</span></div>
+              <div class="kpi-main"><span class="kpi-num kpi-num--wide" id="kpiDuration">--</span></div>
+              <div class="kpi-foot" id="kpiDurationMeta">等待同步</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-head"><span>移动距离</span><span class="kpi-tag">DISTANCE</span></div>
+              <div class="kpi-main"><span class="kpi-num" id="kpiDistance">--</span><span class="kpi-unit">km</span></div>
+              <div class="kpi-foot" id="kpiDistanceMeta">等待同步</div>
+            </div>
+            <div class="kpi kpi--accent">
+              <div class="kpi-head"><span>计划完成率</span><span class="kpi-tag">COMPLETION</span></div>
+              <div class="kpi-main"><span class="kpi-num" id="kpiCompletion">--</span><span class="kpi-unit">%</span></div>
+              <div class="kpi-foot" id="kpiCompletionMeta">等待同步</div>
+            </div>
+          </section>
+
+          <div class="daily-layout">
+            <section class="panel plan-actual-panel" aria-labelledby="planActualTitle">
+              <header class="panel-head">
+                <div>
+                  <div class="eyebrow eyebrow--sm">PLAN VS ACTUAL</div>
+                  <h2 class="panel-title" id="planActualTitle">计划与完成</h2>
+                </div>
+                <div class="compare-chips" id="compareChips"></div>
+              </header>
+              <div class="plan-actual-grid">
+                <div class="plan-col">
+                  <div class="col-head">
+                    <div class="col-head-title"><span class="col-kicker">PLAN</span><h3>今日计划</h3></div>
+                    <span class="pill pill--ghost" id="planCount">--</span>
+                  </div>
+                  <div id="planList" class="card-stack" aria-live="polite">
+                    <div class="skeleton skeleton-card"></div>
+                    <div class="skeleton skeleton-card"></div>
+                  </div>
+                </div>
+                <div class="plan-col plan-col--actual">
+                  <div class="col-head">
+                    <div class="col-head-title"><span class="col-kicker col-kicker--volt">ACTUAL</span><h3>实际完成</h3></div>
+                    <span class="pill pill--ghost" id="actualCount">--</span>
+                  </div>
+                  <div id="actualList" class="card-stack" aria-live="polite">
+                    <div class="skeleton skeleton-card"></div>
+                    <div class="skeleton skeleton-card"></div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <aside class="panel recovery-panel" aria-labelledby="recoveryTitle">
+              <header class="panel-head">
+                <div>
+                  <div class="eyebrow eyebrow--sm">BODY SIGNAL</div>
+                  <h2 class="panel-title" id="recoveryTitle">恢复快照</h2>
+                </div>
+                <span class="asof" id="recoveryAsOf"></span>
+              </header>
+              <div class="tsb-hero">
+                <div class="tsb-top">
+                  <span class="tsb-label">TSB · 状态</span>
+                  <span class="status-pill tone-muted" id="tsbZone">同步中</span>
+                </div>
+                <div class="tsb-value-row">
+                  <span class="tsb-number" id="tsbValue">--</span>
+                  <span class="tsb-unit">FORM</span>
+                </div>
+                <p class="tsb-note" id="tsbNote">正在读取恢复数据…</p>
+                <div class="tsb-scale" aria-hidden="true">
+                  <div class="tsb-track">
+                    <span class="tsb-marker" id="tsbMarker"></span>
+                  </div>
+                  <div class="tsb-scale-labels"><span>疲劳</span><span>平衡</span><span>新鲜</span></div>
+                </div>
+              </div>
+              <div class="recovery-metrics">
+                <div class="rec-metric">
+                  <span class="rec-label">CTL 体能</span>
+                  <span class="rec-value" id="recCtl">--</span>
+                  <span class="rec-sub">长期训练负荷</span>
+                </div>
+                <div class="rec-metric">
+                  <span class="rec-label">ATL 疲劳</span>
+                  <span class="rec-value" id="recAtl">--</span>
+                  <span class="rec-sub">短期训练负荷</span>
+                </div>
+                <div class="rec-metric">
+                  <span class="rec-label">静息心率</span>
+                  <span class="rec-value"><span id="recRhr">--</span><small>bpm</small></span>
+                  <span class="rec-sub">RHR</span>
+                </div>
+                <div class="rec-metric">
+                  <span class="rec-label">HRV</span>
+                  <span class="rec-value"><span id="recHrv">--</span><small>ms</small></span>
+                  <span class="rec-sub">心率变异性</span>
+                </div>
+                <div class="rec-metric">
+                  <span class="rec-label">睡眠</span>
+                  <span class="rec-value rec-value--sleep" id="recSleep">--</span>
+                  <span class="rec-sub">昨夜时长</span>
+                </div>
+                <div class="rec-metric">
+                  <span class="rec-label">体重</span>
+                  <span class="rec-value"><span id="recWeight">--</span><small>kg</small></span>
+                  <span class="rec-sub">晨起体重</span>
+                </div>
+              </div>
+              <div class="recovery-foot">
+                <svg class="icon"><use href="#i-info"></use></svg>
+                <span>TSB = CTL − ATL。数据来自当日 intervals.icu wellness 记录。</span>
+              </div>
+            </aside>
+          </div>
+
+          <section class="panel mobility-panel" id="mobilityPanel" aria-labelledby="mobilityTitle" hidden>
+            <header class="panel-head">
+              <div>
+                <div class="eyebrow eyebrow--sm">POST-RIDE RESET</div>
+                <h2 class="panel-title" id="mobilityTitle">骑后精准拉伸处方 <span class="count-badge" id="mobilityCount"></span></h2>
+              </div>
+              <span class="mobility-meta" id="mobilityMeta"></span>
+            </header>
+            <div class="mobility-content" id="mobilityContent"></div>
+          </section>
+
+          <section class="panel review-panel" aria-labelledby="reviewTitle">
+            <header class="panel-head review-head">
+              <div>
+                <div class="eyebrow eyebrow--sm">DAILY REFLECTION</div>
+                <h2 class="panel-title" id="reviewTitle">复盘笔记 <span class="save-state" id="saveState"><i class="status-dot"></i><span>加载中…</span></span></h2>
+              </div>
+              <div class="review-actions">
+                <button class="icon-btn" id="downloadMdBtn" type="button" aria-label="下载 Markdown 文件" title="下载 Markdown 文件">
+                  <svg class="icon"><use href="#i-download"></use></svg>
+                </button>
+                <button class="btn btn--soft" id="copyMdBtn" type="button">
+                  <svg class="icon"><use href="#i-copy"></use></svg><span>复制 Markdown</span>
+                </button>
+                <button class="btn btn--primary" id="saveReviewBtn" type="button">
+                  <svg class="icon"><use href="#i-save"></use></svg><span>保存复盘</span>
+                </button>
+              </div>
+            </header>
+
+            <fieldset class="review-fieldset" id="reviewFields" disabled>
+              <div class="rating-row">
+                <div class="rating-item" data-rating-item="rpe">
+                  <div class="rating-head">
+                    <div class="rating-name">主观强度 <span>RPE</span></div>
+                    <span class="rating-value" data-rating-value="rpe">未评分</span>
+                  </div>
+                  <div class="rating-stars" role="group" aria-label="主观强度 RPE，1 到 5 星">
+                    <button class="star-btn" type="button" data-rating="rpe" data-value="1" aria-label="RPE 1 星" aria-pressed="false"><svg class="icon star-icon"><use href="#i-star"></use></svg></button>
+                    <button class="star-btn" type="button" data-rating="rpe" data-value="2" aria-label="RPE 2 星" aria-pressed="false"><svg class="icon star-icon"><use href="#i-star"></use></svg></button>
+                    <button class="star-btn" type="button" data-rating="rpe" data-value="3" aria-label="RPE 3 星" aria-pressed="false"><svg class="icon star-icon"><use href="#i-star"></use></svg></button>
+                    <button class="star-btn" type="button" data-rating="rpe" data-value="4" aria-label="RPE 4 星" aria-pressed="false"><svg class="icon star-icon"><use href="#i-star"></use></svg></button>
+                    <button class="star-btn" type="button" data-rating="rpe" data-value="5" aria-label="RPE 5 星" aria-pressed="false"><svg class="icon star-icon"><use href="#i-star"></use></svg></button>
+                  </div>
+                  <div class="rating-scale"><span>轻松</span><span>极限</span></div>
+                  <p class="rating-hint" data-rating-hint="rpe">今天这堂课，身体有多用力？</p>
+                </div>
+                <div class="rating-item" data-rating-item="fatigue">
+                  <div class="rating-head">
+                    <div class="rating-name">疲劳度 <span>FATIGUE</span></div>
+                    <span class="rating-value" data-rating-value="fatigue">未评分</span>
+                  </div>
+                  <div class="rating-stars" role="group" aria-label="疲劳度，1 到 5 星">
+                    <button class="star-btn" type="button" data-rating="fatigue" data-value="1" aria-label="疲劳度 1 星" aria-pressed="false"><svg class="icon star-icon"><use href="#i-star"></use></svg></button>
+                    <button class="star-btn" type="button" data-rating="fatigue" data-value="2" aria-label="疲劳度 2 星" aria-pressed="false"><svg class="icon star-icon"><use href="#i-star"></use></svg></button>
+                    <button class="star-btn" type="button" data-rating="fatigue" data-value="3" aria-label="疲劳度 3 星" aria-pressed="false"><svg class="icon star-icon"><use href="#i-star"></use></svg></button>
+                    <button class="star-btn" type="button" data-rating="fatigue" data-value="4" aria-label="疲劳度 4 星" aria-pressed="false"><svg class="icon star-icon"><use href="#i-star"></use></svg></button>
+                    <button class="star-btn" type="button" data-rating="fatigue" data-value="5" aria-label="疲劳度 5 星" aria-pressed="false"><svg class="icon star-icon"><use href="#i-star"></use></svg></button>
+                  </div>
+                  <div class="rating-scale"><span>满血</span><span>透支</span></div>
+                  <p class="rating-hint" data-rating-hint="fatigue">训练之后，疲惫感有多强？</p>
+                </div>
+                <div class="rating-item" data-rating-item="mood">
+                  <div class="rating-head">
+                    <div class="rating-name">心情 <span>MOOD</span></div>
+                    <span class="rating-value" data-rating-value="mood">未评分</span>
+                  </div>
+                  <div class="rating-stars" role="group" aria-label="心情，1 到 5 星">
+                    <button class="star-btn" type="button" data-rating="mood" data-value="1" aria-label="心情 1 星" aria-pressed="false"><svg class="icon star-icon"><use href="#i-star"></use></svg></button>
+                    <button class="star-btn" type="button" data-rating="mood" data-value="2" aria-label="心情 2 星" aria-pressed="false"><svg class="icon star-icon"><use href="#i-star"></use></svg></button>
+                    <button class="star-btn" type="button" data-rating="mood" data-value="3" aria-label="心情 3 星" aria-pressed="false"><svg class="icon star-icon"><use href="#i-star"></use></svg></button>
+                    <button class="star-btn" type="button" data-rating="mood" data-value="4" aria-label="心情 4 星" aria-pressed="false"><svg class="icon star-icon"><use href="#i-star"></use></svg></button>
+                    <button class="star-btn" type="button" data-rating="mood" data-value="5" aria-label="心情 5 星" aria-pressed="false"><svg class="icon star-icon"><use href="#i-star"></use></svg></button>
+                  </div>
+                  <div class="rating-scale"><span>低落</span><span>很棒</span></div>
+                  <p class="rating-hint" data-rating-hint="mood">练完以后，心情怎么样？</p>
+                </div>
+              </div>
+
+              <div class="notes-grid">
+                <label class="note-field" for="noteHighlights">
+                  <span class="note-label"><i>01</i> 今日亮点 <small>WHAT WORKED</small></span>
+                  <textarea id="noteHighlights" maxlength="4000" rows="5" placeholder="哪一刻让你觉得今天练对了？比如：最后一组仍然保持住了踏频，或者补给节奏很顺。"></textarea>
+                </label>
+                <label class="note-field" for="noteIssues">
+                  <span class="note-label"><i>02</i> 存在问题 <small>WHAT TO FIX</small></span>
+                  <textarea id="noteIssues" maxlength="4000" rows="5" placeholder="哪里没有按计划执行？是强度、配速、补给，还是状态和专注度？"></textarea>
+                </label>
+                <label class="note-field" for="noteAdjustments">
+                  <span class="note-label"><i>03</i> 明日调整 <small>NEXT MOVE</small></span>
+                  <textarea id="noteAdjustments" maxlength="4000" rows="5" placeholder="明天要改什么？一个具体动作就够，例如：把阈值组数降到 2 组，先睡够 8 小时。"></textarea>
+                </label>
+              </div>
+            </fieldset>
+
+            <div class="review-foot">
+              <span id="reviewUpdated">复盘仅保存在本机 <code>data/reviews.json</code>，更改会自动保存。</span>
+              <span class="review-foot-tip"><kbd>Ctrl</kbd> + <kbd>S</kbd> 保存 · 点击已选星星可取消评分</span>
+            </div>
+          </section>
+        </section>
+
+        <!-- ============================== GOALS ============================== -->
+        <section class="view" id="view-goals" data-view-panel="goals" aria-labelledby="goalsTitle" hidden>
+          <div class="page-head">
+            <div class="page-head-copy">
+              <div class="eyebrow"><span class="eyebrow-line"></span>LONG GAME <span class="eyebrow-cn">/ 长线目标</span></div>
+              <h1 class="page-title" id="goalsTitle">把目标，拆成每一天。</h1>
+              <p class="page-sub">从下一场比赛回推今天该做什么。看体能如何累积，也看风险在哪里。</p>
+            </div>
+            <div class="page-actions">
+              <button class="btn btn--primary" id="addGoalTopBtn" type="button">
+                <svg class="icon"><use href="#i-plus"></use></svg><span>添加长线目标</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="goalsBanner" class="banner-slot" aria-live="polite"></div>
+
+          <section class="target-hero panel" id="targetHero" aria-labelledby="heroName">
+            <div class="hero-copy">
+              <div class="eyebrow eyebrow--sm eyebrow--hero">NEXT TARGET <span class="eyebrow-cn">/ 下一目标</span></div>
+              <div class="hero-title-row">
+                <h2 class="hero-title" id="heroName">正在寻找下一场目标…</h2>
+                <span class="priority-badge" id="heroPriority" hidden>A</span>
+              </div>
+              <p class="hero-meta" id="heroDate">从本地目标与 intervals.icu 日历中，找到最近的比赛或目标。</p>
+              <p class="hero-note" id="heroNote" hidden></p>
+              <div class="hero-actions" id="heroActions"></div>
+              <div class="hero-baseline" id="heroBaseline" aria-label="当前能力基线"></div>
+            </div>
+            <div class="hero-count" aria-live="polite">
+              <span class="hero-count-label" id="heroCountLabel">DAYS TO GO</span>
+              <span class="hero-count-number" id="heroDays">--</span>
+              <span class="hero-count-unit" id="heroDaysUnit">天</span>
+              <span class="hero-source" id="heroSource"></span>
+            </div>
+            <div class="hero-motif" aria-hidden="true">
+              <svg viewBox="0 0 420 260" preserveAspectRatio="xMidYMid slice">
+                <circle cx="338" cy="140" r="158" fill="none" stroke="currentColor" stroke-opacity=".12"/>
+                <circle cx="338" cy="140" r="118" fill="none" stroke="currentColor" stroke-opacity=".16"/>
+                <circle cx="338" cy="140" r="78" fill="none" stroke="currentColor" stroke-opacity=".2"/>
+                <path d="M160 260L360 60M200 260L400 60M240 260L420 80" stroke="currentColor" stroke-opacity=".08" stroke-width="18"/>
+                <circle cx="338" cy="140" r="5" fill="currentColor" fill-opacity=".8"/>
+              </svg>
+            </div>
+          </section>
+
+          <div class="goals-layout">
+            <section class="panel pmc-panel" id="pmcPanel" aria-labelledby="pmcTitle">
+              <header class="panel-head pmc-head">
+                <div>
+                  <div class="eyebrow eyebrow--sm">PMC / FITNESS TREND</div>
+                  <h2 class="panel-title" id="pmcTitle">体能管理曲线</h2>
+                </div>
+                <div class="range-switch" id="rangeSwitch" role="group" aria-label="PMC 时间范围">
+                  <button class="range-btn is-active" type="button" data-range="30" aria-pressed="true">30 天</button>
+                  <button class="range-btn" type="button" data-range="90" aria-pressed="false">90 天</button>
+                  <button class="range-btn" type="button" data-range="180" aria-pressed="false">180 天</button>
+                </div>
+              </header>
+
+              <div class="pmc-stats" id="pmcStats">
+                <div class="pmc-stat">
+                  <span class="pmc-stat-label">CTL <small>体能</small></span>
+                  <span class="pmc-stat-value" id="pmcCtl">--</span>
+                  <span class="pmc-stat-sub">慢性训练负荷</span>
+                </div>
+                <div class="pmc-stat">
+                  <span class="pmc-stat-label">ATL <small>疲劳</small></span>
+                  <span class="pmc-stat-value" id="pmcAtl">--</span>
+                  <span class="pmc-stat-sub">急性训练负荷</span>
+                </div>
+                <div class="pmc-stat">
+                  <span class="pmc-stat-label">TSB <small>状态</small></span>
+                  <span class="pmc-stat-value" id="pmcTsb">--</span>
+                  <span class="pmc-stat-sub" id="pmcTsbSub">Form = CTL − ATL</span>
+                </div>
+                <div class="pmc-stat">
+                  <span class="pmc-stat-label">Ramp Rate <small>周变化</small></span>
+                  <span class="pmc-stat-value" id="pmcRamp">--</span>
+                  <span class="pmc-stat-sub" id="pmcRampSub">CTL 每周变化</span>
+                </div>
+              </div>
+
+              <div class="chart-wrap is-loading" id="chartWrap">
+                <canvas id="pmcChart" role="img" aria-label="PMC 图表：CTL 体能、ATL 疲劳、TSB 状态与每日训练负荷"></canvas>
+                <div class="chart-skeleton" id="chartSkeleton" aria-hidden="true">
+                  <span class="chart-skeleton-line"></span>
+                  <span class="chart-skeleton-line"></span>
+                  <span class="chart-skeleton-line"></span>
+                  <div class="chart-skeleton-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                </div>
+                <div class="chart-empty" id="chartEmpty" hidden>
+                  <span class="empty-icon"><svg class="icon"><use href="#i-chart"></use></svg></span>
+                  <h3 id="chartEmptyTitle">正在等待体能数据</h3>
+                  <p id="chartEmptyText">连接 intervals.icu 后，这里会显示 CTL / ATL / TSB 与每日负荷。</p>
+                  <div id="chartEmptyAction"></div>
+                </div>
+              </div>
+
+              <div class="chart-legend">
+                <div class="legend-items">
+                  <span class="legend-item"><i class="legend-line legend-line--ctl"></i>CTL 体能</span>
+                  <span class="legend-item"><i class="legend-line legend-line--atl"></i>ATL 疲劳</span>
+                  <span class="legend-item"><i class="legend-line legend-line--tsb"></i>TSB 状态</span>
+                  <span class="legend-item"><i class="legend-bar"></i>每日训练负荷</span>
+                </div>
+                <span class="chart-asof" id="pmcAsOf"></span>
+              </div>
+            </section>
+
+            <aside class="goals-rail">
+              <section class="panel weekly-panel" id="weekPanel" aria-labelledby="weekTitle">
+                <header class="panel-head">
+                  <div>
+                    <div class="eyebrow eyebrow--sm">WEEKLY LOAD</div>
+                    <h2 class="panel-title" id="weekTitle">本周负荷</h2>
+                  </div>
+                  <span class="week-range" id="weekRange">--</span>
+                </header>
+                <div class="weekly-main">
+                  <div class="weekly-main-left">
+                    <span class="weekly-label">累计负荷</span>
+                    <div class="weekly-value"><span id="weekLoad">--</span><small>TSS</small></div>
+                  </div>
+                  <span class="delta-pill" id="weekDelta"><svg class="icon"><use href="#i-activity"></use></svg><span>较上周同期 --</span></span>
+                </div>
+                <div class="weekly-targets" id="weekTargetRows">
+                  <div class="weekly-target-placeholder">
+                    <div class="skeleton skeleton-line skeleton-line--wide"></div>
+                    <div class="skeleton skeleton-line"></div>
+                  </div>
+                </div>
+                <div class="weekly-sub">
+                  <div class="weekly-sub-item">
+                    <span class="weekly-sub-label">训练时长</span>
+                    <strong id="weekDuration">--</strong>
+                    <small id="weekDurationDelta">较上周同期 --</small>
+                  </div>
+                  <div class="weekly-sub-item">
+                    <span class="weekly-sub-label">上周全周</span>
+                    <strong id="weekPrevLoad">--</strong>
+                    <small>TSS</small>
+                  </div>
+                </div>
+                <div class="weekly-note" id="weekTargetNote">连接后统计本周完成率。</div>
+              </section>
+
+              <section class="panel risk-panel" id="riskPanel" aria-labelledby="riskTitle">
+                <header class="panel-head">
+                  <div>
+                    <div class="eyebrow eyebrow--sm">READINESS CHECK</div>
+                    <h2 class="panel-title" id="riskTitle">状态与风险</h2>
+                  </div>
+                  <span class="asof" id="riskAsOf"></span>
+                </header>
+                <div class="risk-content" id="riskContent">
+                  <div class="risk-placeholder">
+                    <div class="skeleton skeleton-line skeleton-line--wide"></div>
+                    <div class="skeleton skeleton-line"></div>
+                    <div class="skeleton skeleton-line skeleton-line--short"></div>
+                  </div>
+                </div>
+                <div class="risk-metrics">
+                  <div><span>TSB</span><strong id="riskTsb">--</strong></div>
+                  <div><span>Ramp Rate</span><strong id="riskRamp">--</strong></div>
+                  <div><span>数据日期</span><strong id="riskDate">--</strong></div>
+                </div>
+              </section>
+            </aside>
+
+            <section class="panel goals-panel" aria-labelledby="myGoalsTitle">
+              <header class="panel-head">
+                <div>
+                  <div class="eyebrow eyebrow--sm">MY OBJECTIVES</div>
+                  <h2 class="panel-title" id="myGoalsTitle">我的长线目标 <span class="count-badge" id="goalCount">--</span></h2>
+                </div>
+                <button class="btn btn--soft btn--sm" id="addGoalBtn" type="button">
+                  <svg class="icon"><use href="#i-plus"></use></svg><span>添加</span>
+                </button>
+              </header>
+              <div class="goal-grid" id="goalList">
+                <div class="skeleton skeleton-goal"></div>
+                <div class="skeleton skeleton-goal"></div>
+              </div>
+            </section>
+
+            <section class="panel events-panel" aria-labelledby="eventsTitle">
+              <header class="panel-head">
+                <div>
+                  <div class="eyebrow eyebrow--sm">RACE CALENDAR</div>
+                  <h2 class="panel-title" id="eventsTitle">日历中的未来赛事 <span class="count-badge" id="eventsCount">--</span></h2>
+                </div>
+                <span class="sync-tag"><svg class="icon"><use href="#i-refresh"></use></svg>自动同步</span>
+              </header>
+              <div class="event-list" id="eventsList">
+                <div class="skeleton skeleton-event"></div>
+                <div class="skeleton skeleton-event"></div>
+                <div class="skeleton skeleton-event"></div>
+              </div>
+              <p class="panel-foot">同步自 intervals.icu 日历，展示未来 12 个月的赛事与目标事件。</p>
+            </section>
+          </div>
+        </section>
+
+        <!-- ============================== COACH ============================== -->
+        <section class="view" id="view-coach" data-view-panel="coach" aria-labelledby="coachTitle" hidden>
+          <div class="page-head coach-head">
+            <div class="page-head-copy">
+              <div class="eyebrow"><span class="eyebrow-line"></span>COACH LAB <span class="eyebrow-cn">/ 教练中心</span></div>
+              <h1 class="page-title" id="coachTitle"><span class="coach-title-line">每一次踩踏，</span><span class="coach-title-line">都有理由。</span></h1>
+              <p class="page-sub">本地教练模型把 FTP、恢复状态与可用时间，翻译成今日处方与完整周一至周日训练周。无外部大模型，规则可解释。</p>
+            </div>
+            <div class="page-actions coach-actions">
+              <button class="btn btn--soft" id="coachPushTodayBtn" type="button" title="推送今日骑行课程到 intervals.icu 日历">
+                <svg class="icon"><use href="#i-calendar"></use></svg><span>推送今日</span>
+              </button>
+              <button class="btn btn--primary" id="coachPushWeekBtn" type="button" title="推送本周计划到 intervals.icu 日历；重复推送会覆盖更新">
+                <svg class="icon"><use href="#i-external"></use></svg><span>推送本周计划</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="coachBanner" class="banner-slot" aria-live="polite"></div>
+          <div id="coachOverview" class="coach-overview" aria-live="polite">
+            <div class="panel coach-hero-skeleton">
+              <div class="skeleton skeleton-line skeleton-line--short"></div>
+              <div class="skeleton skeleton-line skeleton-line--wide"></div>
+              <div class="skeleton skeleton-line"></div>
+            </div>
+          </div>
+
+          <div class="coach-main-grid">
+            <section class="panel coach-today-panel" aria-labelledby="coachTodayTitle">
+              <header class="panel-head">
+                <div>
+                  <div class="eyebrow eyebrow--sm">TODAY'S PRESCRIPTION</div>
+                  <h2 class="panel-title" id="coachTodayTitle">今日教练处方</h2>
+                </div>
+                <div class="coach-head-meta" id="coachTodayMeta"></div>
+              </header>
+              <div class="coach-today-body" id="coachTodayBody" aria-live="polite">
+                <div class="skeleton skeleton-card"></div>
+                <div class="skeleton skeleton-card"></div>
+              </div>
+            </section>
+
+            <aside class="coach-rail" id="coachRail" aria-label="今日状态与模型依据">
+              <div class="panel coach-rail-skeleton">
+                <div class="skeleton skeleton-line skeleton-line--short"></div>
+                <div class="skeleton skeleton-line skeleton-line--wide"></div>
+                <div class="skeleton skeleton-line"></div>
+              </div>
+              <div class="panel coach-rail-skeleton">
+                <div class="skeleton skeleton-line skeleton-line--short"></div>
+                <div class="skeleton skeleton-line skeleton-line--wide"></div>
+                <div class="skeleton skeleton-line"></div>
+              </div>
+            </aside>
+          </div>
+
+          <section class="panel coach-week-panel" aria-labelledby="coachWeekTitle">
+            <header class="panel-head">
+              <div>
+                <div class="eyebrow eyebrow--sm">WEEKLY PLAN · MON → SUN</div>
+                <h2 class="panel-title" id="coachWeekTitle">整周训练计划</h2>
+              </div>
+              <div class="coach-week-meta" id="coachWeekMeta"></div>
+            </header>
+            <div class="coach-week-list" id="coachWeekList" aria-live="polite">
+              <div class="skeleton skeleton-card"></div>
+              <div class="skeleton skeleton-card"></div>
+              <div class="skeleton skeleton-card"></div>
+            </div>
+            <p class="panel-foot">课表固定按周一 → 周日生成；周中重排后重新推送会按 external_id 覆盖更新已有课表，不产生重复。点击任意一天展开完整结构。</p>
+          </section>
+
+          <div class="coach-lower-grid">
+            <section class="panel coach-strength-panel" aria-labelledby="coachStrengthTitle">
+              <header class="panel-head">
+                <div>
+                  <div class="eyebrow eyebrow--sm">OFF-BIKE STRENGTH</div>
+                  <h2 class="panel-title" id="coachStrengthTitle">周计划无器械力量 <span class="count-badge" id="coachStrengthCount">--</span></h2>
+                </div>
+                <span class="sync-tag"><svg class="icon"><use href="#i-strength"></use></svg>20–25 分钟 / 次</span>
+              </header>
+              <div class="coach-strength-list" id="coachStrengthList" aria-live="polite">
+                <div class="skeleton skeleton-card"></div>
+                <div class="skeleton skeleton-card"></div>
+              </div>
+              <p class="panel-foot">优先安排在非高强度骑行日或休息日，避开次日阈值/VO2max。勾选动作即保存到本机。</p>
+            </section>
+
+            <section class="panel coach-profile-panel" aria-labelledby="coachProfileTitle">
+              <header class="panel-head">
+                <div>
+                  <div class="eyebrow eyebrow--sm">COACH PROFILE</div>
+                  <h2 class="panel-title" id="coachProfileTitle">教练画像与可用时间</h2>
+                </div>
+                <span class="sync-tag"><svg class="icon"><use href="#i-lock"></use></svg>本机保存</span>
+              </header>
+              <form id="coachProfileForm" class="coach-profile-form" novalidate>
+                <p class="form-intro">当前 FTP 优先自动读取 intervals.icu；也可以手动覆盖。画像只保存在本机 <code>data/coach.json</code>，不会上传。</p>
+                <div class="form-error" id="coachProfileError" role="alert" hidden></div>
+                <div class="coach-form-grid">
+                  <div class="field">
+                    <div class="field-label-row">
+                      <label for="coachFtpOverride">当前 FTP</label>
+                      <span class="field-auto" id="coachFtpAuto">自动读取：--</span>
+                    </div>
+                    <div class="input-suffix">
+                      <input type="number" id="coachFtpOverride" min="100" max="600" step="1" inputmode="decimal" placeholder="留空 = 自动">
+                      <span>W</span>
+                    </div>
+                    <p class="field-hint">留空时使用 intervals.icu 骑行 FTP；填写后手动覆盖，所有瓦数立即按新 FTP 重算。</p>
+                  </div>
+                  <div class="field">
+                    <label for="coachTargetFtp">目标 FTP</label>
+                    <div class="input-suffix">
+                      <input type="number" id="coachTargetFtp" min="100" max="600" step="1" inputmode="decimal" placeholder="例如 280">
+                      <span>W</span>
+                    </div>
+                    <p class="field-hint">用于能力目标展示。当前有效 FTP：<strong id="coachEffectiveFtp">--</strong></p>
+                  </div>
+                  <div class="field">
+                    <label for="coachGoalMode">训练目标模式</label>
+                    <select id="coachGoalMode">
+                      <option value="continuous">无特定赛事 · 持续提升</option>
+                      <option value="event">目标赛事 · 倒计时</option>
+                    </select>
+                    <p class="field-hint">有目标赛事时自动进入 Build / Peak 与赛前减量；持续提升按 3:1 周期推进。</p>
+                  </div>
+                  <div class="field">
+                    <label for="coachPhaseMode">训练阶段</label>
+                    <select id="coachPhaseMode">
+                      <option value="auto">自动识别（周期 / 赛事 / CTL）</option>
+                      <option value="manual">手动指定</option>
+                    </select>
+                  </div>
+                  <div class="field" id="coachManualPhaseField" hidden>
+                    <label for="coachManualPhase">手动指定阶段</label>
+                    <select id="coachManualPhase">
+                      <option value="base">Base 基础期</option>
+                      <option value="build">Build 强化期</option>
+                      <option value="peak">Peak 赛前减量期</option>
+                      <option value="recovery">Recovery 恢复周</option>
+                    </select>
+                  </div>
+                  <div class="field" id="coachEventDateField" hidden>
+                    <label for="coachTargetEventDate">目标赛事日期</label>
+                    <input type="date" id="coachTargetEventDate">
+                  </div>
+                  <div class="field" id="coachEventNameField" hidden>
+                    <label for="coachTargetEventName">目标赛事名称</label>
+                    <input type="text" id="coachTargetEventName" maxlength="80" placeholder="例如：环太湖公路挑战赛" autocomplete="off">
+                  </div>
+                  <div class="field field--wide" id="coachSuggestedRow" hidden>
+                    <div class="coach-suggested">
+                      <div>
+                        <span class="coach-suggested-kicker">检测到的下一场</span>
+                        <strong id="coachSuggestedText">--</strong>
+                      </div>
+                      <button class="btn btn--soft btn--sm" type="button" id="coachUseSuggestedBtn">采用为赛事目标</button>
+                    </div>
+                  </div>
+                  <div class="form-section-title field--wide"><span>每周可用骑行时间</span><small>0 或 20–360 分钟 / 天</small></div>
+                  <div class="field field--wide">
+                    <div class="coach-availability" id="coachAvailability">
+                      <label class="avail-field"><span>周一</span><input type="number" data-coach-avail="0" min="0" max="360" step="5" inputmode="numeric" aria-label="周一可支配骑行分钟数"><small>分钟</small></label>
+                      <label class="avail-field"><span>周二</span><input type="number" data-coach-avail="1" min="0" max="360" step="5" inputmode="numeric" aria-label="周二可支配骑行分钟数"><small>分钟</small></label>
+                      <label class="avail-field"><span>周三</span><input type="number" data-coach-avail="2" min="0" max="360" step="5" inputmode="numeric" aria-label="周三可支配骑行分钟数"><small>分钟</small></label>
+                      <label class="avail-field"><span>周四</span><input type="number" data-coach-avail="3" min="0" max="360" step="5" inputmode="numeric" aria-label="周四可支配骑行分钟数"><small>分钟</small></label>
+                      <label class="avail-field"><span>周五</span><input type="number" data-coach-avail="4" min="0" max="360" step="5" inputmode="numeric" aria-label="周五可支配骑行分钟数"><small>分钟</small></label>
+                      <label class="avail-field"><span>周六</span><input type="number" data-coach-avail="5" min="0" max="360" step="5" inputmode="numeric" aria-label="周六可支配骑行分钟数"><small>分钟</small></label>
+                      <label class="avail-field"><span>周日</span><input type="number" data-coach-avail="6" min="0" max="360" step="5" inputmode="numeric" aria-label="周日可支配骑行分钟数"><small>分钟</small></label>
+                    </div>
+                    <p class="field-hint">0 表示不安排骑行。自重力量是骑行之外的 20–25 分钟附加模块，优先放在低强度/休息日；当前每周可支配骑行：<strong id="coachAvailTotal">--</strong>。</p>
+                  </div>
+                </div>
+                <div class="coach-form-foot">
+                  <span class="coach-form-hint">3:1 周期锚点：<strong id="coachCycleAnchor">--</strong>。保存后立即按新画像重新排课。</span>
+                  <button class="btn btn--primary" type="submit" id="coachProfileSaveBtn">
+                    <svg class="icon"><use href="#i-save"></use></svg><span>保存画像并重新排课</span>
+                  </button>
+                </div>
+              </form>
+            </section>
+          </div>
+        </section>
+
+        <footer class="content-foot">
+          <span>BUILDUP · 本地训练复盘台</span>
+          <span>数据来自 intervals.icu · 复盘、目标与教练数据保存在本机</span>
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <nav class="mobile-nav" aria-label="移动端主导航">
+    <button class="mobile-nav-item is-active" type="button" data-view="daily">
+      <svg class="icon"><use href="#i-book"></use></svg><span>每日复盘</span>
+    </button>
+    <button class="mobile-nav-item" type="button" data-view="goals">
+      <svg class="icon"><use href="#i-target"></use></svg><span>长线目标</span>
+    </button>
+    <button class="mobile-nav-item" type="button" data-view="coach">
+      <svg class="icon"><use href="#i-bolt"></use></svg><span>教练中心</span>
+    </button>
+  </nav>
+
+  <div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="false"></div>
+
+  <!-- ============================== SETTINGS DIALOG ============================== -->
+  <dialog class="modal" id="settingsDialog" aria-labelledby="settingsTitle">
+    <div class="modal-card modal-card--settings">
+      <header class="modal-head">
+        <div>
+          <div class="eyebrow eyebrow--sm">CONNECTION</div>
+          <h2 class="modal-title" id="settingsTitle">连接与设置</h2>
+        </div>
+        <button class="icon-btn" type="button" data-close-dialog aria-label="关闭设置">
+          <svg class="icon"><use href="#i-close"></use></svg>
+        </button>
+      </header>
+      <div class="modal-body">
+        <div class="connection-card" id="settingsConnection">
+          <div class="connection-head">
+            <span class="status-dot status-dot--large"></span>
+            <div>
+              <strong>正在读取连接状态…</strong>
+              <p>正在检查本地配置。</p>
+            </div>
+          </div>
+        </div>
+
+        <form id="settingsForm" novalidate>
+          <div class="field">
+            <div class="field-label-row">
+              <label for="settingsApiKey">API Key</label>
+              <a class="inline-link" href="https://intervals.icu/settings" target="_blank" rel="noopener noreferrer">前往 intervals.icu 获取 <svg class="icon"><use href="#i-external"></use></svg></a>
+            </div>
+            <div class="input-with-action">
+              <input type="password" id="settingsApiKey" name="api_key" autocomplete="off" spellcheck="false" placeholder="粘贴你的 intervals.icu API Key" aria-describedby="settingsApiKeyHint">
+              <button class="input-action" type="button" id="toggleApiKeyBtn" aria-label="显示或隐藏 API Key"><svg class="icon"><use href="#i-eye"></use></svg></button>
+            </div>
+            <p class="field-hint" id="settingsApiKeyHint">留空则保持当前已保存的 Key 不变。Key 只会写入本机 <code>.env</code>，不会出现在网页源码或接口响应中。</p>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="settingsAthleteId">Athlete ID</label>
+              <input type="text" id="settingsAthleteId" name="athlete_id" inputmode="text" autocomplete="off" spellcheck="false" placeholder="0" aria-describedby="settingsAthleteHint">
+              <p class="field-hint" id="settingsAthleteHint">默认 <code>0</code> 表示当前 API Key 所属运动员；也可以填写 <code>i12345</code> 这类 ID。</p>
+            </div>
+            <div class="field">
+              <label for="settingsApiBase">API Base</label>
+              <input type="url" id="settingsApiBase" name="api_base" autocomplete="off" spellcheck="false" placeholder="https://intervals.icu/api/v1" aria-describedby="settingsApiBaseHint">
+              <p class="field-hint" id="settingsApiBaseHint">默认官方地址；本地演示或代理时可修改为本地地址。</p>
+            </div>
+          </div>
+
+          <div class="test-result" id="settingsTestResult" hidden></div>
+          <div class="form-error" id="settingsError" role="alert" hidden></div>
+        </form>
+
+        <section class="profile-preview" id="settingsProfile" aria-label="运动员档案"></section>
+      </div>
+      <footer class="modal-foot">
+        <button class="btn btn--ghost" type="button" id="testConnectionBtn">
+          <svg class="icon"><use href="#i-plug"></use></svg><span>测试连接</span>
+        </button>
+        <div class="modal-foot-spacer"></div>
+        <button class="btn btn--ghost" type="button" data-close-dialog>取消</button>
+        <button class="btn btn--primary" type="submit" form="settingsForm" id="saveSettingsBtn">
+          <svg class="icon"><use href="#i-save"></use></svg><span>保存设置</span>
+        </button>
+      </footer>
+    </div>
+  </dialog>
+
+  <!-- ============================== GOAL DIALOG ============================== -->
+  <dialog class="modal" id="goalDialog" aria-labelledby="goalDialogTitle">
+    <div class="modal-card modal-card--goal">
+      <header class="modal-head">
+        <div>
+          <div class="eyebrow eyebrow--sm">LONG-TERM GOAL</div>
+          <h2 class="modal-title" id="goalDialogTitle">添加长线目标</h2>
+        </div>
+        <button class="icon-btn" type="button" data-close-dialog aria-label="关闭目标编辑">
+          <svg class="icon"><use href="#i-close"></use></svg>
+        </button>
+      </header>
+      <form id="goalForm" novalidate>
+        <div class="modal-body modal-body--form">
+          <p class="form-intro" id="goalFormIntro">把比赛、能力里程碑或周训练量拆成可追踪的数字。留空的指标不会被纳入进度计算。</p>
+          <div class="form-error" id="goalFormError" role="alert" hidden></div>
+          <input type="hidden" id="goalId" value="">
+          <div class="form-grid">
+            <div class="field field--wide">
+              <label for="goalName">目标名称 <span class="req">*</span></label>
+              <input type="text" id="goalName" maxlength="80" placeholder="例如：环太湖公路挑战赛" autocomplete="off" required>
+            </div>
+            <div class="field">
+              <label for="goalDate">目标日期 <span class="req">*</span></label>
+              <input type="date" id="goalDate" required>
+            </div>
+            <div class="field">
+              <label for="goalPriority">优先级</label>
+              <select id="goalPriority">
+                <option value="A">A 级 · 核心目标</option>
+                <option value="B" selected>B 级 · 重要节点</option>
+                <option value="C">C 级 · 以赛代练</option>
+              </select>
+            </div>
+
+            <div class="form-section-title field--wide"><span>能力里程碑</span><small>留空表示暂不追踪</small></div>
+            <div class="field">
+              <label for="goalFtp">目标 FTP</label>
+              <div class="input-suffix"><input type="number" id="goalFtp" min="50" max="1000" step="1" inputmode="decimal" placeholder="例如 280"><span>W</span></div>
+            </div>
+            <div class="field">
+              <label for="goalPace">目标阈值配速</label>
+              <div class="input-suffix input-suffix--pace"><input type="text" id="goalPace" inputmode="numeric" maxlength="6" placeholder="4:30" autocomplete="off"><span>/km</span></div>
+              <p class="field-hint">格式为 <code>mm:ss</code>，例如 <code>4:30</code> 表示 4 分 30 秒每公里。</p>
+            </div>
+            <div class="field">
+              <label for="goalCtl">目标 CTL</label>
+              <div class="input-suffix"><input type="number" id="goalCtl" min="0" max="200" step="0.1" inputmode="decimal" placeholder="例如 70"><span>TSS/天</span></div>
+            </div>
+
+            <div class="form-section-title field--wide"><span>每周训练目标</span><small>用于「本周负荷」完成率</small></div>
+            <div class="field">
+              <label for="goalWeeklyHours">每周训练时长</label>
+              <div class="input-suffix"><input type="number" id="goalWeeklyHours" min="0.5" max="80" step="0.5" inputmode="decimal" placeholder="例如 8"><span>小时</span></div>
+            </div>
+            <div class="field">
+              <label for="goalWeeklyLoad">每周训练负荷</label>
+              <div class="input-suffix"><input type="number" id="goalWeeklyLoad" min="10" max="10000" step="10" inputmode="decimal" placeholder="例如 450"><span>TSS</span></div>
+            </div>
+            <div class="field field--wide">
+              <label for="goalNotes">备注</label>
+              <textarea id="goalNotes" rows="2" maxlength="800" placeholder="赛道特点、配速策略、关键检查点…"></textarea>
+            </div>
+          </div>
+          <p class="form-note">进度估算：FTP / CTL / 周时长 / 周负荷 = 当前值 ÷ 目标值；阈值配速 = 目标配速 ÷ 当前配速。超过 100% 表示已达成。</p>
+        </div>
+        <footer class="modal-foot">
+          <div class="modal-foot-spacer"></div>
+          <button class="btn btn--ghost" type="button" data-close-dialog>取消</button>
+          <button class="btn btn--primary" type="submit" id="saveGoalBtn">
+            <svg class="icon"><use href="#i-check"></use></svg><span>保存目标</span>
+          </button>
+        </footer>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- ============================== CONFIRM DIALOG ============================== -->
+  <dialog class="modal modal--confirm" id="confirmDialog" aria-labelledby="confirmTitle">
+    <div class="modal-card modal-card--confirm">
+      <span class="confirm-icon"><svg class="icon"><use href="#i-trash"></use></svg></span>
+      <h2 class="modal-title" id="confirmTitle">删除这个目标？</h2>
+      <p class="confirm-text" id="confirmMessage">删除后无法恢复。</p>
+      <div class="modal-foot modal-foot--confirm">
+        <button class="btn btn--ghost" type="button" id="confirmCancel">保留目标</button>
+        <button class="btn btn--danger" type="button" id="confirmOk">
+          <svg class="icon"><use href="#i-trash"></use></svg><span>确认删除</span>
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ============================== COACH PUSH DIALOG ============================== -->
+  <dialog class="modal" id="coachPushDialog" aria-labelledby="coachPushTitle">
+    <div class="modal-card modal-card--push">
+      <header class="modal-head">
+        <div>
+          <div class="eyebrow eyebrow--sm">PUSH TO INTERVALS.ICU</div>
+          <h2 class="modal-title" id="coachPushTitle">推送到训练日历？</h2>
+        </div>
+        <button class="icon-btn" type="button" data-close-dialog aria-label="关闭推送确认">
+          <svg class="icon"><use href="#i-close"></use></svg>
+        </button>
+      </header>
+      <div class="modal-body">
+        <p class="form-intro" id="coachPushIntro">将把以下骑行课程写入你的 intervals.icu 计划日历。请确认后再推送。</p>
+        <div class="form-error" id="coachPushError" role="alert" hidden></div>
+        <div class="push-list" id="coachPushList"></div>
+        <p class="push-note" id="coachPushNote">仅推送骑行课程；力量训练与拉伸保留在本地。description 严格使用 intervals.icu 标准 Workout 文本语法，可自动解析并同步 Zwift；已有 BUILDUP 课表会按固定 external_id 覆盖更新，非 BUILDUP 计划或已过去日期会跳过。</p>
+      </div>
+      <footer class="modal-foot">
+        <div class="modal-foot-spacer"></div>
+        <button class="btn btn--ghost" type="button" data-close-dialog>取消</button>
+        <button class="btn btn--primary" type="button" id="coachPushConfirmBtn">
+          <svg class="icon"><use href="#i-external"></use></svg><span>确认推送到日历</span>
+        </button>
+      </footer>
+    </div>
+  </dialog>
+</body>
+</html>
