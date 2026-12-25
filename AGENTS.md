@@ -9,6 +9,7 @@
 - **目标**：本地优先的 intervals.icu 训练工作台：每日复盘、长线目标/PMC、本地确定性自行车 FTP 教练（周一–周日整周计划、今日处方、力量打卡、骑后拉伸、批量 upsert 推送日历并同步 Zwift）。
 - **技术栈**：Python 3.10+（3.14.6 验证）/ FastAPI + httpx + Pydantic；原生 HTML/CSS/ES Modules，无构建；Chart.js 4.4.7 与 Barlow Condensed/Manrope 本地化；JSON 原子存储。
 - **启动**：`.\.venv\Scripts\python.exe run.py --port 8000` → `http://127.0.0.1:8000`（当前正式服务运行中，连接真实账户；只读使用）。
+- **离线单文件**：`BUILDUP.html`（根目录，gitignore）可直接双击打开，无需服务；由 `scripts/export_standalone.py` 从运行中的服务导出，`static/js/standalone-shim.js` 拦截 `/api/*`。含当前账户数据时切勿提交/分享；本地复盘/目标/力量打卡写入浏览器 `localStorage`，实时同步、画像重算、推送与设置修改需本地服务。
 - **演示**：`.\.venv\Scripts\python.exe scripts\demo.py --port 8010 --mock-port 8766 --scenario normal|coach|fatigue|lowctl`；演示数据隔离在 `data/demo/` 与 `.env.demo`。
 - **测试**：`python -m unittest discover -s tests`（44 项）；`python scripts/coach_api_test.py`（82 项，隔离 mock+TestClient+临时目录）；`python scripts/smoke_test.py --base-url ...`（运行实例；本次连接 mock 44 项、无 Key 32 项通过）。
 - **模型文档**：`COACH_MODEL.md`（v1.1）；应用内 `/coach-model` 可读；README 有完整说明与截图。
@@ -34,14 +35,17 @@
 - `static/js/goals.js`：长线目标、PMC、周负荷、风险。
 - `static/js/coach.js`：教练中心控制器（画像表单、整周课表、今日处方、力量打卡、动态推送确认）。
 - `static/js/coach-ui.js`：课程结构、教练卡片、徽标共享渲染。
+- `static/js/standalone-shim.js`：离线快照 `/api/*` 拦截、localStorage 复盘/目标/打卡、静态模式提示与只读限制。
 - `static/js/charts.js`：Chart.js PMC；Slate Dark 配色（CTL 青蓝、ATL 珊瑚、TSB 绿）。
 - `static/js/utils.js` / `static/js/markdown.js`：格式化、日期、运动类型、复盘 Markdown。
 - `scripts/mock_intervals.py`：mock intervals.icu（动态数据、POST `/events` 与 `/events/bulk?upsert=`、场景 `normal/coach/fatigue/lowctl`）。
 - `scripts/demo.py`：一键启动 mock + app 演示；`--scenario` 透传。
 - `scripts/smoke_test.py`：运行实例端到端冒烟（不写真实账户）。
+- `scripts/export_standalone.py`：从运行中的 BUILDUP 导出单文件离线快照 `BUILDUP.html`（内联 CSS/字体/Chart.js/前端 bundle/快照数据，需要 Node/esbuild）。
 - `scripts/coach_api_test.py`：隔离环境的教练 API/边界测试（82 项）。
 - `tests/test_core.py`：原核心 17 项；`tests/test_coach.py`：教练 27 项。
 - `data/`：`reviews.json`、`goals.json`、`coach.json`（真实数据，勿误删）；`data/demo/` 为演示隔离。
+- `BUILDUP.html`：本地离线快照（gitignore；含真实账户数据；打开即用）。
 - `docs/screenshots/`：README 截图（已全部更新为 Slate Dark / 三 Tab / 整周课表）；`COACH_MODEL.md`、`README.md`、`THIRD_PARTY_NOTICES.md`、`AGENTS.md`。
 
 ## 3. 核心接口与数据结构
@@ -98,6 +102,7 @@
 - 骑后拉伸：每条骑行活动生成 10–15min；基础 5 项；IF>0.85 或 TSS≥85+高强度关键词 → 小腿/足底；>2.5h → 颈肩/胸椎；45/60s 计时器。
 - **周计划双轨**：`schedule` 固定周一→周日 7 天，默认“即将到来的训练周”（今天周一=本周；否则下周）；`focus` 为今天，取当前周计划的今天。周计划是周期目标结构，不叠加今日急性疲劳/睡眠/近期强度/前瞻 TSB（低 CTL 保护与 Recovery 仍生效）；今日处方/当前周计划叠加全部实时保护。今天为周一时周计划=当前周并叠加实时保护。
 - **每日兜底**：无 events 时今天→今日处方；下一周日期→周计划；本周其它日期→当前周计划；更远→所选日期所在周静态计划。
+- **离线快照**：`BUILDUP.html` 内嵌当前/指定快照日 ± 范围（默认 45 天前–21 天后，67 天）的 `/api/day`、reviews、goals、planning 30/90/180、coach、status（脱敏）与模型文档；不发起任何网络请求。复盘/目标/力量打卡走 localStorage（键 `buildup.static.v1`）；画像/推送/设置/连接测试返回明确静态只读错误，推送按钮禁用；日期导航只在快照范围内可用，打开日期晚于快照时「回到今天」回落到快照日。重建需服务运行。
 - **推送 UI**：确认弹窗含日期范围、课程、固定 `external_id`、将写入/覆盖更新/跳过原因；周按钮按 `weekLabel` 显示「推送本周计划」或「推送下周计划」；确认后 toast 显示数量/覆盖更新；推送后刷新；只推骑行课。旧版 BUILDUP 课程在周计划中显示「旧版教练课」徽标并被标记为不可推送。
 - **周中重排**：重新生成周计划后用固定 `external_id` 再次推送即覆盖更新；已有非 BUILDUP 计划不覆盖；日历中自有课程允许 `hasCoachEvent`/`willUpdate`，徽标「已推送」。
 
@@ -118,10 +123,12 @@
 - 真实账户既有 3 个旧版 BUILDUP 课程和本地 3 条旧记录（具体日期见真实日历），无法被新版 upsert 匹配；需用户在 intervals.icu 手动删除旧事件后，才能用新版推送这些日期。正式服务只读，不要用于 push 测试。
 - 真实账户初始服务可能触发低 CTL/疲劳保护；正式服务不要用于 push 测试。
 - 截图使用演示 mock 数据（运动员「林澈」虚构）；真实账户数据不会出现在截图。
+- 离线快照是冻结视图：不自动刷新，不含实时同步/画像重算/日历推送；本地编辑保存在当前浏览器与该文件路径，换浏览器/移动文件不共享；`BUILDUP.html` 含真实数据时仅限本机使用，已 gitignore。
 - 通过 API 可改 `cycleAnchorDate`（UI 不暴露）；`targetEventDate` 过期后不自动清除。
 
 ## 6. 变更日志（最近 10 次）
 
+- `[2026-12-25]` 新增离线单文件快照：`scripts/export_standalone.py` 导出 `BUILDUP.html`（约 1.36 MiB，内联字体/Chart.js/前端 bundle/67 天数据）；`static/js/standalone-shim.js` 拦截 `/api/*`，支持本地复盘/目标/力量打卡、禁用画像重算/推送/设置；Chrome `file://` 验证自动保存与刷新持久化、目标 CRUD、PMC 图表、整周课表、日期导航、移动端无溢出、无网络请求与无控制台错误；`BUILDUP.html` 已加入 `.gitignore`。涉及 `scripts/export_standalone.py`、`static/js/standalone-shim.js`、`.gitignore`、`README.md`、`AGENTS.md`。
 - `[2026-12-25]` 初始化本地 Git 仓库并推送至 GitHub `bigfere/ftp_builder`（`main`，保留远端初始 MIT LICENSE）；公开文档已去除真实账户名与具体旧课程日期；确认 `.env`、真实 `data/*.json`、`.venv`、临时文件未入库。验证：远端 HEAD `47d6965`（首次推送）、GitHub 页面 HTTP 200、跟踪树无敏感文件。
 - `[2026-12-25]` v1.2.0：Slate Dark 全站配色（CSS tokens/硬编码色、Chart.js、favicon、品牌、theme-color、README/截图）；周一–周日周计划（默认下一训练周）+ 独立今日处方/每日兜底；批量推送 `/events/bulk?upsert=true`、固定 `buildup_coach_`、纯标准 Workout 描述、非 BUILDUP 冲突跳过、旧版课程跳过防重复、重推覆盖更新、mock 支持；测试与文档更新。涉及 `app/coach.py`、`app/coach_service.py`、`app/intervals.py`、`app/normalize.py`、`scripts/mock_intervals.py`、`scripts/coach_api_test.py`、`scripts/smoke_test.py`、`tests/test_coach.py`、`static/css/styles.css`、`static/js/charts.js`、`static/js/coach.js`、`static/index.html`、`static/favicon.svg`、`COACH_MODEL.md`、`README.md`、`docs/screenshots/*`、`AGENTS.md`。验证：单元 44、API 82、smoke 44/32、浏览器配色/推送/覆盖/响应式全通过；真实账户既有 3 条旧格式推送记录未被本轮修改，本轮无真实写入。
 - `[2026-12-25]` 初始化 AGENTS.md；记录 v1.1 教练系统与本次改造启动状态。涉及 `AGENTS.md`。

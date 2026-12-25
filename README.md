@@ -174,6 +174,22 @@ INTERVALS_ATHLETE_ID=0
 
 演示模式里，设置页的 API Base 会显示 `http://127.0.0.1:8765/api/v1`；正常模式默认是官方 `https://intervals.icu/api/v1`。
 
+### 4. 不想启动服务？直接双击 `BUILDUP.html`
+
+仓库根目录的 **`BUILDUP.html`** 是自包含离线快照（约 1.4 MB）：CSS、字体、Chart.js、前端脚本与当前账户的 API 数据全部内嵌，**双击即可用浏览器打开，不需要启动服务，也不发起任何网络请求**。
+
+```powershell
+# 生成/更新 BUILDUP.html；需要 BUILDUP 本地服务正在运行
+.\.venv\Scripts\python.exe scripts\export_standalone.py
+```
+
+默认打包快照日前 45 天至后 21 天（含 30/90/180 天 PMC、教练整周课表与今日处方），可用 `--days-back 60 --days-forward 21 --out BUILDUP.html` 调整；重建脚本在 `scripts/export_standalone.py`，离线拦截层在 `static/js/standalone-shim.js`。
+
+- **可直接用**：每日复盘/计划与骑后拉伸、长线目标、PMC 图表、教练中心与整周课表；复盘、长线目标、力量打卡会保存在**当前浏览器**（`localStorage`，键 `buildup.static.v1`），刷新后保留；日期可在快照范围内前后切换。
+- **静态快照做不到**：实时重新读取 intervals.icu、修改画像后重新排课、推送日历、修改连接设置——这些需要启动本地服务；离线页会明确提示或禁用对应操作。
+- **隐私**：`BUILDUP.html` 包含当前账户数据（真实导出时），已被 `.gitignore` 忽略，**不要提交或分享**；换浏览器/移动文件路径后本地编辑记录不共享。
+- 重新生成快照需要本地服务运行；查看与本地记录不需要服务。若只需看演示，先运行 `scripts/demo.py`，在演示实例上执行导出脚本即可得到脱敏的演示快照。
+
 ---
 
 ## 配置项
@@ -222,6 +238,7 @@ INTERVALS_ATHLETE_ID=0
 │   │   ├── coach-ui.js          # 教练课程结构/卡片共享渲染
 │   │   ├── charts.js            # Chart.js PMC 组合图
 │   │   ├── markdown.js          # 复盘 Markdown 生成
+│   │   ├── standalone-shim.js   # 离线快照的 /api 拦截与 localStorage 持久化
 │   │   └── utils.js             # 日期/数字/运动类型/评级格式化
 │   ├── fonts/                   # Barlow Condensed / Manrope 本地字体 + OFL
 │   └── vendor/                  # Chart.js 4.4.7 本地文件 + MIT
@@ -229,6 +246,7 @@ INTERVALS_ATHLETE_ID=0
 │   ├── demo.py                  # 一行命令演示模式（mock + app）
 │   ├── mock_intervals.py        # 本地 mock intervals.icu API（动态示例数据；支持 POST events 与场景）
 │   ├── smoke_test.py            # 对运行中实例的端到端冒烟测试
+│   ├── export_standalone.py     # 导出单文件离线快照 BUILDUP.html
 │   └── coach_api_test.py        # 隔离环境下的教练 API 边界测试（mock + TestClient）
 ├── tests/
 │   ├── test_core.py             # 17 个原有纯逻辑单元测试
@@ -238,11 +256,14 @@ INTERVALS_ATHLETE_ID=0
 │   ├── goals.json
 │   └── coach.json               # 教练画像、力量打卡、已推送记录
 ├── docs/screenshots/            # README 截图
+├── BUILDUP.html                 # 本地生成的离线快照（gitignore；含账户数据）
 ├── run.py                       # 启动入口（支持 --host/--port/--reload）
 ├── requirements.txt
 ├── .env.example / .env
 ├── THIRD_PARTY_NOTICES.md
+├── AGENTS.md                    # 跨会话上下文索引
 ├── COACH_MODEL.md               # 教练模型完整规则、科学依据与验收矩阵
+├── LICENSE                      # MIT（GitHub 初始提交保留）
 └── README.md
 ```
 
@@ -479,7 +500,7 @@ INTERVALS_ATHLETE_ID=0
 - **模型本地运行**：教练排课、力量/拉伸处方、疲劳熔断与周计划全部在 `app/coach.py` 中确定性计算，不调用任何外部大模型或付费 API；规则与阈值公开在 [COACH_MODEL.md](COACH_MODEL.md)。没有隐藏遥测或云端推理。
 - **本地服务**：默认只绑定 `127.0.0.1`，没有登录/多用户隔离；请不要直接暴露到公网或不可信局域网。若要局域网使用请自行增加反向代理与访问控制。
 - **CORS**：不启用跨域；前端与 API 同源（`http://localhost:8000`），避免任意网页调用本地代理。
-- **`data/` 与 `.env`**：均为本地明文；`.gitignore` 已忽略真实 `.env`、`data/*.json` 与 `data/demo/`。教练画像、力量打卡与已推送记录保存在本机 `data/coach.json`，不会上传；`.env.example` 是空 Key 模板，真实 `.env` 请勿提交或分享。
+- **`data/`、`.env` 与离线快照**：均为本地明文；`.gitignore` 已忽略真实 `.env`、`data/*.json`、`data/demo/` 与 `BUILDUP.html`。教练画像、力量打卡与已推送记录保存在本机 `data/coach.json`，不会上传；`.env.example` 是空 Key 模板，真实 `.env` 与含账户数据的 `BUILDUP.html` 请勿提交或分享。
 - **安全响应头**：`X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY`、`Referrer-Policy: no-referrer`、`Permissions-Policy`；API 响应 `Cache-Control: no-store`。
 - **无遥测 / 无 CDN**：Chart.js、字体、样式与脚本全部由本地提供；除 intervals.icu 外不向第三方发起请求。
 
@@ -489,6 +510,7 @@ INTERVALS_ATHLETE_ID=0
 
 - **写入仅限日历推送**：BUILDUP 不修改 intervals.icu 的已有计划、赛事、wellness 或活动，也不支持在应用内删除/编辑已推送的日历事件；只写/更新带 BUILDUP 固定 `external_id` 的自有骑行课程，非 BUILDUP 计划会跳过。周中重排后需要再次点击推送（覆盖更新）才会更新日历；目标与复盘仍只保存在本地。
 - **旧版推送兼容**：v1.1 写入的 `buildup-coach-*` 或仅带 `BUILDUP` tag 的课程无法被新版 `external_id` upsert 匹配；新版会跳过这些日期并提示先清理，避免同一天出现新旧两份课表。
+- **离线快照是冻结视图**：`BUILDUP.html` 不会自动刷新 intervals.icu 数据，画像重算、推送与设置修改仍需本地服务；离线复盘/目标/力量打卡只保存在打开它的浏览器（`localStorage`），不写回 `data/*.json`。重新生成需要服务运行；真实数据快照不要提交或分享。
 - **无后台常驻同步**：数据在打开页面 / 刷新 / 切换范围时拉取；没有本地长周期数据库缓存（仅运动员档案 180 秒内存缓存）。适合作为每日打开的工作台，而非长期数据仓库。
 - **字段差异**：不同运动类型、设备与 Strava 来源可能缺少功率、心率、距离、RPE 或负荷；缺失字段统一显示 `--`，部分汇总会显示「无数据」而非 0。
 - **自动选日期**：只回看 30 天；如果你希望默认永远停在今天，可以修改 `app/main.py` 的 `DAY_LOOKBACK_DAYS` 与 `static/js/daily.js` 的加载逻辑。
