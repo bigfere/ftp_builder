@@ -2,7 +2,10 @@
 
 基于 **intervals.icu API v1** 的本地训练工作台：把每天的计划、完成、恢复信号与主观复盘放在同一页，用 PMC 体能曲线和长线目标追踪「下一场比赛」，再用一个**本地、确定性、可审计的自行车 FTP 混合周期教练模型**，把恢复状态与可用时间翻译成今日处方与完整周一至周日训练周。
 
-**轻量架构**：Python 本地代理（FastAPI + httpx）+ 原生 HTML/CSS/ES Modules 单页前端；无需 Node、无需打包、无外部 CDN（Chart.js 与字体均已本地化）。API Key 仅保存在本机 `.env`，由后端代理访问 intervals.icu，不会进入浏览器代码或接口响应。**教练模型完全在本机计算，不调用任何外部大模型或付费 API**；只有在你明确二次确认后，才会将骑行课程写入 intervals.icu 日历。
+**两种使用方式**：
+
+- **纯前端直连（推荐日常使用）**：直接双击根目录 [`index.html`](index.html)，无需启动本地服务。页面直接请求 `https://intervals.icu/api/v1/...`，API Key 与复盘/目标/教练数据保存在浏览器 `localStorage`；原有 Python 教练/分析模型通过 **Pyodide（WebAssembly Python，首次使用时从 CDN 加载）**在浏览器内运行。本地 CSS/字体/Chart.js/前端脚本/模型源码全部内联，无本地 `/api` 请求。详见「不想启动服务？直接双击 `index.html`」。
+- **本地服务模式（开发 / API 测试 / 演示）**：Python 本地代理（FastAPI + httpx）+ 原生 HTML/CSS/ES Modules 单页前端；API Key 保存在本机 `.env`，由后端代理访问 intervals.icu，不会进入浏览器代码或接口响应；服务模式下无外部 CDN。**教练模型完全在本机计算，不调用任何外部大模型或付费 API**；只有在你明确二次确认后，才会将骑行课程写入 intervals.icu 日历。
 
 > 下文截图为内置演示模式生成的示例数据（运动员「林澈」为虚构人物），不代表任何真实用户数据。
 
@@ -39,7 +42,7 @@
 
 ### 03 · 教练中心（Coach Lab）
 
-- **教练画像**：当前 FTP 自动读取 intervals.icu 骑行 FTP，支持手动覆盖（手动值优先，所有瓦数立即按有效 FTP 重算）；目标 FTP；目标赛事日期与名称，或「无特定赛事 · 持续提升」模式；训练阶段自动识别或手动指定；周一至周日每天可支配骑行分钟数（0 或 20–360）；3:1 周期锚点。画像保存在本机 `data/coach.json`。
+- **教练画像**：当前 FTP 自动读取 intervals.icu 骑行 FTP，支持手动覆盖（手动值优先，所有瓦数立即按有效 FTP 重算）；目标 FTP；目标赛事日期与名称，或「无特定赛事 · 持续提升」模式；训练阶段自动识别或手动指定；周一至周日每天可支配骑行分钟数（0 或 20–360）；3:1 周期锚点。画像在服务模式保存到本机 `data/coach.json`，直连模式保存到浏览器 `localStorage`。
 - **动态排课引擎**：综合 CTL / ATL / TSB / Ramp Rate、HRV 与 RHR 相对近 7 天基线的偏离、睡眠、昨日复盘疲劳度/RPE、此前 7 天实际强度分布、可用时间，生成本周模型、今日处方与完整周一至周日周计划（默认下一训练周）。
   - **金字塔 ⇄ 极化**：低/中训练量（≤10 小时/周，且非 Build/Peak）走金字塔（Z2 + Sweet Spot + Threshold）；>10 小时/周或 Build/Peak 向极化倾斜（Z2 为主，Threshold + VO2max，不安排甜区灰区）。Recovery 周与低 CTL 保护有独立分支。
   - **San Millán Zone 2**：Z2 处方 62–72% FTP（区间定义 56–75%），用于线粒体/脂肪氧化/乳酸清除底座；长距离与补给提醒。
@@ -52,13 +55,14 @@
 - **每节课的精确处方**：热身 → 主体（区间 %FTP、当前 FTP 折算瓦数、持续分钟、组数、组间休息、踏频）→ 冷身；预计时长与 TSS；并给出执行要点、补给/踏频/RPE 提醒。
 - **无器械力量（每周 2 次，20–25 分钟）**：Routine A「核心抗伸展 + 臀肌激活」与 Routine B「单腿力量 + 后链稳定」，包含死虫式、鸟狗式、前臂/侧平板、臀桥/单腿臀桥、保加利亚分腿蹲、后撤弓箭步、单腿罗马尼亚硬拉；优先放在非高强度骑行日或休息日，避开质量课及质量课前一天、比赛日/赛前关键日。展示动作名称、组×次数/秒数、目标、骨盆中立与呼吸要点；勾选动作即保存打卡进度。
 - **整周训练课表（周一 → 周日）**：每次生成完整 7 天；今天是周一时为本周，否则为下一周（页面上标「本周」/「下周」与日期范围）；`focus` 今日处方单独取本周的今天。每日展示阶段、骑行/力量/休息/比赛状态、负荷与原因，可展开完整结构。周中重排后重新推送会覆盖更新已有课表。
-- **一键推送 intervals.icu 并同步 Zwift**：确认弹窗列出周计划/今日的骑行课程、固定 `external_id` 与跳过原因；`POST /api/coach/push` 必须携带 `confirmed: true`。使用 `POST /athlete/{id}/events/bulk?upsert=true...` 批量 upsert；`description` 为纯 intervals.icu 标准 Workout 文本（自动解析区间并同步 Zwift）；固定 `external_id = buildup_coach_YYYY-MM-DD`，重复推送覆盖更新而不产生重复。只推送骑行课程；非 BUILDUP 计划、比赛日、已过去日期跳过，不覆盖用户自己的计划。需要真实上游连接；失败会明确提示，不会假成功。
+- **一键推送 intervals.icu 并同步 Zwift**：确认弹窗列出周计划/今日的骑行课程、固定 `external_id` 与跳过原因；服务模式走 `POST /api/coach/push`，直连模式由浏览器直接 `POST /athlete/{id}/events/bulk?upsert=true...`，两者都要求 `confirmed: true`。使用批量 upsert；`description` 为纯 intervals.icu 标准 Workout 文本（自动解析区间并同步 Zwift）；固定 `external_id = buildup_coach_YYYY-MM-DD`，重复推送覆盖更新而不产生重复。只推送骑行课程；非 BUILDUP 计划、比赛日、已过去日期跳过，不覆盖用户自己的计划。需要真实上游连接；失败会明确提示，不会假成功。
 - **可解释性**：页面展示今日身体信号、模型选择依据、计划/实际强度分布、调整原因与数据提示；完整规则见 [COACH_MODEL.md](COACH_MODEL.md)，应用内也可通过 `/coach-model` 在线阅读。
 
 ### 04 · 连接与设置
 
 - 右上角「设置」弹窗显示当前连接状态、脱敏 API Key（仅末 4 位）、Athlete ID、API Base；可测试连接、更新 API Key / Athlete ID / API Base，并即时擦除缓存、重新同步。
 - 弹窗内显示运动员档案（FTP、LTHR、阈值配速、最大心率、体重、静息心率）与可展开的功率/心率区间。
+- **直连模式**：设置弹窗底部额外提供「导出备份 (JSON) / 导入备份 (JSON)」，并明确标注「纯前端直连模式」；页面底部也会显示直连模式标识。API Key 只保存在当前浏览器 `localStorage`。
 - **无 Key / 错误状态友好提示**：未填 Key 时页面仍可完整使用本地复盘与目标，显示「配置连接」引导；API Key 无效、超时、限流、Athlete ID 不存在时显示明确错误与重试 / 检查设置按钮，不会崩溃或白屏。
 
 ### 05 · 界面与适配
@@ -66,7 +70,7 @@
 - **Slate Dark 护眼主题**：页面 `#0f172a`、卡片 `#1e293b`、边框 `#334155`、正文 `#e2e8f0`、次要 `#94a3b8`、强调青蓝 `#38bdf8`；状态色采用低饱和半透明底 + 柔和文字（good `#34d399`、warn `#fbbf24`、danger `#f87171`）。已清除纯黑底与荧光黄绿/亮黄色块、亮底黑字状态标签；Chart.js、品牌标记与 favicon 同步。Barlow Condensed（数字/英文标签）+ Manrope（正文）本地字体。
 - 桌面侧边导航「01 每日复盘 / 02 长线目标 / 03 教练中心」；移动端底部三 Tab、单列卡片、底部弹层；支持 `prefers-reduced-motion`。
 - 无障碍基础：语义化按钮/标签、键盘可达、可见焦点、`aria-*`、星标可按、日期原生控件、对话框原生 `<dialog>` 焦点管理。
-- 无构建步骤、无运行时第三方 JS/字体请求；首屏只依赖本地静态资源。
+- 服务模式无构建步骤、无运行时第三方 JS/字体请求；直连模式使用构建后的内联 `index.html`，运行时仅加载 Pyodide CDN 与 intervals.icu API。
 
 ---
 
@@ -174,21 +178,20 @@ INTERVALS_ATHLETE_ID=0
 
 演示模式里，设置页的 API Base 会显示 `http://127.0.0.1:8765/api/v1`；正常模式默认是官方 `https://intervals.icu/api/v1`。
 
-### 4. 不想启动服务？直接双击 `BUILDUP.html`
+### 4. 不想启动服务？直接双击 `index.html`（纯前端直连模式）
 
-仓库根目录的 **`BUILDUP.html`** 是自包含离线快照（约 1.4 MB）：CSS、字体、Chart.js、前端脚本与当前账户的 API 数据全部内嵌，**双击即可用浏览器打开，不需要启动服务，也不发起任何网络请求**。
+仓库根目录的 **`index.html`** 是纯前端直连版本（约 1.07 MiB，构建产物已提交）：本地 CSS、字体、Chart.js、前端脚本与教练 Python 模型全部内嵌，**双击即可用浏览器打开，不需要启动任何本地服务**。页面直接请求 `https://intervals.icu/api/v1/...`；首次需要联网加载 Pyodide CDN 与 intervals.icu 数据。**没有本地后端、没有本地 `/api` 请求**。
 
-```powershell
-# 生成/更新 BUILDUP.html；需要 BUILDUP 本地服务正在运行
-.\.venv\Scripts\python.exe scripts\export_standalone.py
-```
-
-默认打包快照日前 45 天至后 21 天（含 30/90/180 天 PMC、教练整周课表与今日处方），可用 `--days-back 60 --days-forward 21 --out BUILDUP.html` 调整；重建脚本在 `scripts/export_standalone.py`，离线拦截层在 `static/js/standalone-shim.js`。
-
-- **可直接用**：每日复盘/计划与骑后拉伸、长线目标、PMC 图表、教练中心与整周课表；复盘、长线目标、力量打卡会保存在**当前浏览器**（`localStorage`，键 `buildup.static.v1`），刷新后保留；日期可在快照范围内前后切换。
-- **静态快照做不到**：实时重新读取 intervals.icu、修改画像后重新排课、推送日历、修改连接设置——这些需要启动本地服务；离线页会明确提示或禁用对应操作。
-- **隐私**：`BUILDUP.html` 包含当前账户数据（真实导出时），已被 `.gitignore` 忽略，**不要提交或分享**；换浏览器/移动文件路径后本地编辑记录不共享。
-- 重新生成快照需要本地服务运行；查看与本地记录不需要服务。若只需看演示，先运行 `scripts/demo.py`，在演示实例上执行导出脚本即可得到脱敏的演示快照。
+- **首次使用**：自动弹出设置（也可以点右上角设置）→ 填写 intervals.icu API Key；Athlete ID 默认 `0`；API Base 默认 `https://intervals.icu/api/v1`。保存后实时读取活动 / wellness / 日历。未填 Key 或上游返回 401 时会自动回到设置弹窗。
+- **计算方式**：原有 `normalize`、`analytics`、`coach`、`coach_service`、`storage` 逻辑通过 **Pyodide**（WebAssembly Python）在浏览器内运行；首次计算时从 jsDelivr CDN 加载 Pyodide（约 12 MB，需联网，之后由浏览器缓存；不可用时回退到 fastly.jsdelivr.net）。这是直连模式唯一的外部运行时依赖；本地 JS/CSS/字体/模型源码全部内联，唯一业务网络目标是 intervals.icu。
+- **本地持久化**：`localStorage` 键 `buildup.direct.v1`，包含 API Key、Athlete ID / API Base、每日复盘、长线目标、教练画像、力量打卡、推送记录、最近一次完整周课表与动态调休状态。上一版离线快照的 `buildup.static.v1` 中复盘/目标/打卡会在首次加载时自动迁移。
+- **备份与恢复**：设置弹窗底部有「导出备份 (JSON)」与「导入备份 (JSON)」。备份包含复盘、目标、教练画像、力量打卡、推送记录、周课表与动态状态，**不包含 API Key**；导入后重新填 Key 即可。清除浏览器数据或换电脑前请先导出。
+- **旧数据迁移**：本机真实 `data/*.json` 已另外生成 `BUILDUP-backup.json`（本地文件，已 gitignore，含个人数据）；在直连模式设置里导入一次即可恢复既有复盘、目标、画像、打卡、推送记录与课表。备份文件请勿提交或分享。
+- **保留的功能**：每日复盘 / 力量与骑后拉伸、长线目标 / PMC、教练画像与动态重排、整周课表、今日/周批量推送（`POST /athlete/{id}/events/bulk?upsert=true...`）全部可用；推送仍需确认，旧版 `buildup-coach-*` 课程会跳过并提示先清理，避免重复。
+- **隐私与安全（重要）**：直连模式会把 API Key 明文保存在当前浏览器 `localStorage`，并以 Basic Auth 直接从浏览器发送给 intervals.icu。任何能访问该浏览器配置或用户目录的人都可能读到 Key；请勿在共享/无磁盘加密的电脑上使用。备份文件不含 Key，请妥善保管。
+- **CORS 实测**（`file://` → `Origin: null`）：`OPTIONS https://intervals.icu/api/v1/athlete/0` 返回 200，`access-control-allow-origin: null`，允许 `authorization` 与 GET/HEAD/POST/PUT/DELETE/OPTIONS；带 Basic Auth 的 `GET /athlete/0` 返回 200；`OPTIONS /athlete/0/events/bulk` 返回 200；`GET /events` 返回 200。因此浏览器可直连（读取与批量推送）。
+- **重建**：`.\\.venv\\Scripts\\python.exe scripts/build_direct_index.py`（需要 Node/esbuild；无需服务运行）。构建会把 Python 源码、前端 bundle、字体、图标与模型文档内联进根 `index.html`；修改 `static/` 或 Python 模型后请重新构建并提交 `index.html`。
+- **服务模式仍保留**：`run.py` + `static/index.html` 用于本地服务/API 测试与演示，服务版 UI 通过 import map 加载 `/static/js/api.js`；**直接通过 file:// 打开 `static/index.html` 不是受支持的用法**。旧的 `BUILDUP.html` 离线快照与 `scripts/export_standalone.py` / `static/js/standalone-shim.js` 已移除。
 
 ---
 
@@ -222,6 +225,7 @@ INTERVALS_ATHLETE_ID=0
 │   ├── analytics.py             # 日汇总、PMC 序列、周统计、风险提示、自动选日期
 │   ├── coach.py                 # 本地教练模型（纯逻辑：阶段/模型、课程、力量、拉伸）
 │   ├── coach_service.py         # 教练数据读取、画像/打卡、日历推送、每日复盘兜底
+│   ├── direct_bridge.py         # 直连模式桥接：在 Pyodide 中复用上述纯 Python 逻辑
 │   ├── storage.py               # 本地 JSON 原子存储、损坏文件隔离
 │   ├── models.py                # Pydantic 请求模型
 │   └── errors.py
@@ -231,14 +235,15 @@ INTERVALS_ATHLETE_ID=0
 │   ├── css/styles.css           # 设计系统、响应式、动效
 │   ├── js/
 │   │   ├── app.js               # 状态/导航/设置/Toast/弹窗
-│   │   ├── api.js               # fetch 封装与错误类型
+│   │   ├── api.js               # 服务模式 fetch 封装与错误类型
+│   │   ├── api-direct.js        # 直连构建时替换 api.js（仅导出 directApi）
+│   │   ├── direct-engine.js     # 浏览器直连 intervals.icu + localStorage + Pyodide 桥
 │   │   ├── daily.js             # 每日复盘控制器
 │   │   ├── goals.js             # 长线目标、PMC、周负荷、风险控制器
 │   │   ├── coach.js             # 教练中心控制器（画像、课表、力量打卡、推送）
 │   │   ├── coach-ui.js          # 教练课程结构/卡片共享渲染
 │   │   ├── charts.js            # Chart.js PMC 组合图
 │   │   ├── markdown.js          # 复盘 Markdown 生成
-│   │   ├── standalone-shim.js   # 离线快照的 /api 拦截与 localStorage 持久化
 │   │   └── utils.js             # 日期/数字/运动类型/评级格式化
 │   ├── fonts/                   # Barlow Condensed / Manrope 本地字体 + OFL
 │   └── vendor/                  # Chart.js 4.4.7 本地文件 + MIT
@@ -246,7 +251,7 @@ INTERVALS_ATHLETE_ID=0
 │   ├── demo.py                  # 一行命令演示模式（mock + app）
 │   ├── mock_intervals.py        # 本地 mock intervals.icu API（动态示例数据；支持 POST events 与场景）
 │   ├── smoke_test.py            # 对运行中实例的端到端冒烟测试
-│   ├── export_standalone.py     # 导出单文件离线快照 BUILDUP.html
+│   ├── build_direct_index.py    # 构建纯前端直连版根 index.html（内联资源 + Python 源码）
 │   └── coach_api_test.py        # 隔离环境下的教练 API 边界测试（mock + TestClient）
 ├── tests/
 │   ├── test_core.py             # 17 个原有纯逻辑单元测试
@@ -256,7 +261,8 @@ INTERVALS_ATHLETE_ID=0
 │   ├── goals.json
 │   └── coach.json               # 教练画像、力量打卡、已推送记录
 ├── docs/screenshots/            # README 截图
-├── BUILDUP.html                 # 本地生成的离线快照（gitignore；含账户数据）
+├── index.html                   # 纯前端直连版（构建产物，双击即用；不含账户数据）
+├── BUILDUP-backup.json          # 本机真实数据迁移备份（gitignore；含个人数据）
 ├── run.py                       # 启动入口（支持 --host/--port/--reload）
 ├── requirements.txt
 ├── .env.example / .env
@@ -477,6 +483,16 @@ INTERVALS_ATHLETE_ID=0
 
 ### 本次交付实际验证记录
 
+- **直连模式 CORS 实测（真实账户，只读）**：`OPTIONS` / `GET` 带 `Origin: null` + Basic Auth 访问 `https://intervals.icu/api/v1/athlete/0` → 200（`access-control-allow-origin: null`）；`OPTIONS /athlete/0/events/bulk` → 200；`GET /events` → 200。仅做读取，未向真实账户写入。
+- **纯前端直连 `index.html`（Playwright + 系统 Chrome，`file://`）**：
+  - 无 Key 首次打开自动弹出设置；填写真实 Key 后读取真实数据，`day`/`planning`/`coach` 与本地服务的同源计算关键字段一致（教练 FTP、阶段/模型、周课表、负荷、当前 CTL/ATL/TSB 等；`coach` 对象比较为 `True`）。
+  - 错误 Key → 上游 401 → 自动重新打开设置并显示明确错误；改为正确 Key 后恢复同步。
+  - 直连页面的网络请求只出现 `intervals.icu` 与 `cdn.jsdelivr.net`（Pyodide）；无本地 `/api/...` 请求；构建后的根 `index.html` 中不再包含服务端 `api.js` 的 `/api/*` 调用。
+  - 本地复盘自动保存并刷新后保留；日期前后切换；显式日期（下周、未来静态周）走教练兜底；长线目标创建/更新/列表 + PMC 图表；力量打卡、画像保存/重排均正常。
+  - 推送只对 mock：确认弹窗 → `POST .../events/bulk?upsert=true...` 写入 5 节；重推 5 节为覆盖更新、`external_id` 不重复；真实账户读取到的旧版课程被标记为不可推送（跳过并提示先清理）。
+  - 备份导出：包含 reviews/goals/coachProfile/strengthCheckins/pushedEvents/weeklyPlan/dynamicState，**不含 API Key**；在新浏览器上下文导入后全部恢复，刷新后仍存在。另用本机真实数据生成 `BUILDUP-backup.json` 并导入验证成功。
+  - 390px 移动端无横向溢出；控制台无错误。
+- **服务模式回归**：`static/index.html` 通过 import map 加载 `api.js`；设置/直连备份区保持隐藏；请求仅走本地 `/api/*`；无 Pyodide/CDN 请求；控制台无错误。单元测试 44 项、教练 API 82 项、真实/运行实例 smoke 44 项通过。
 - **单元测试**：44 项全部通过（原有 17 + 教练 27）。
 - **教练 API / 边界测试**：`scripts/coach_api_test.py` **82 项通过**，覆盖周一→周日周计划与今日焦点、下一周每日兜底、手动 Base 金字塔 / 38 天 Build 极化、FTP 248→285 W、力量打卡、批量 upsert 推送、固定 `external_id`、纯 Workout 文本、重复推送更新不重复、非 BUILDUP 冲突跳过、旧版 BUILDUP 课程跳过不重复、3:1 减量、低 CTL 保护、TSB=-25 熔断与离线模式。
 - **冒烟测试**（演示 / 临时实例，不写真实账户）：连接 mock intervals.icu 的实例 **44 项通过**；无 Key 实例 **32 项通过**。
@@ -494,15 +510,16 @@ INTERVALS_ATHLETE_ID=0
 
 ## 安全与隐私
 
-- **API Key 不进入前端**：页面与 `/api/status` 只拿到脱敏串；Key 仅在后端读取 `.env` / 进程环境变量，用于向 intervals.icu 发送 Basic Auth。
+- **服务模式 API Key 不进入前端**：页面与 `/api/status` 只拿到脱敏串；Key 仅在后端读取 `.env` / 进程环境变量，用于向 intervals.icu 发送 Basic Auth。
+- **直连模式 API Key 保存在浏览器**：根 `index.html` 使用 `localStorage` 保存 Key，并由浏览器直接向 intervals.icu 发送 Basic Auth。浏览器扩展、共享电脑或其他能读取该浏览器配置/用户目录的人可能取得 Key；请只在可信设备使用，并注意备份文件与浏览器数据的保管。直连模式不经过本地后端，也不会把 Key 上传到其他服务器。
 - **上游响应白名单**：`GET /athlete/{id}` 的响应包含 API Key 本身及邮箱等私密字段；`normalize.py` 只保留所需的少量字段，返回前剔除全部未列入白名单的内容。测试中专门验证了 `icu_api_key`、邮箱不会出现在接口响应中。
 - **写入范围严格受限**：除 `POST /api/coach/push` 外，所有 intervals.icu 调用都是只读 GET。推送仅在用户二次确认后批量创建/更新 `WORKOUT / Ride` 日历事件；通过固定 `external_id` 仅更新 BUILDUP 自有课程，不修改/删除用户已有计划、赛事、活动或 wellness；同一天已有非 BUILDUP 计划时跳过。测试绝不向真实账户写入，推送路径只对 mock 验证。
 - **模型本地运行**：教练排课、力量/拉伸处方、疲劳熔断与周计划全部在 `app/coach.py` 中确定性计算，不调用任何外部大模型或付费 API；规则与阈值公开在 [COACH_MODEL.md](COACH_MODEL.md)。没有隐藏遥测或云端推理。
 - **本地服务**：默认只绑定 `127.0.0.1`，没有登录/多用户隔离；请不要直接暴露到公网或不可信局域网。若要局域网使用请自行增加反向代理与访问控制。
-- **CORS**：不启用跨域；前端与 API 同源（`http://localhost:8000`），避免任意网页调用本地代理。
-- **`data/`、`.env` 与离线快照**：均为本地明文；`.gitignore` 已忽略真实 `.env`、`data/*.json`、`data/demo/` 与 `BUILDUP.html`。教练画像、力量打卡与已推送记录保存在本机 `data/coach.json`，不会上传；`.env.example` 是空 Key 模板，真实 `.env` 与含账户数据的 `BUILDUP.html` 请勿提交或分享。
+- **CORS**：服务模式不启用跨域，前端与 API 同源（`http://localhost:8000`），避免任意网页调用本地代理。直连模式由浏览器直接请求 intervals.icu；已实测 `Origin: null` 下的 CORS 允许 `Authorization` 与批量 POST（读取与推送）。不要将 API Base 指向不受信任的跨域端点，否则 Key 会发送给该端点。
+- **`data/`、`.env` 与本地备份**：均为本地明文；`.gitignore` 已忽略真实 `.env`、`data/*.json`、`data/demo/` 与 `BUILDUP-backup*.json`。服务模式下教练画像、力量打卡与已推送记录保存在本机 `data/coach.json`；直连模式保存在浏览器 `localStorage`。`.env.example` 是空 Key 模板，真实 `.env`、含个人数据的 `BUILDUP-backup.json` 与含真实数据的旧快照请勿提交或分享。
 - **安全响应头**：`X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY`、`Referrer-Policy: no-referrer`、`Permissions-Policy`；API 响应 `Cache-Control: no-store`。
-- **无遥测 / 无 CDN**：Chart.js、字体、样式与脚本全部由本地提供；除 intervals.icu 外不向第三方发起请求。
+- **无遥测**：服务模式下 Chart.js、字体、样式与脚本全部由本地提供，除 intervals.icu 外不向第三方发起请求。直连模式的本地 JS/CSS/字体/模型源码全部内联，仅首次运行时从 jsDelivr/fastly CDN 加载 Pyodide（WebAssembly Python），并直接访问 intervals.icu；不向其他第三方发送数据。
 
 ---
 
@@ -510,7 +527,7 @@ INTERVALS_ATHLETE_ID=0
 
 - **写入仅限日历推送**：BUILDUP 不修改 intervals.icu 的已有计划、赛事、wellness 或活动，也不支持在应用内删除/编辑已推送的日历事件；只写/更新带 BUILDUP 固定 `external_id` 的自有骑行课程，非 BUILDUP 计划会跳过。周中重排后需要再次点击推送（覆盖更新）才会更新日历；目标与复盘仍只保存在本地。
 - **旧版推送兼容**：v1.1 写入的 `buildup-coach-*` 或仅带 `BUILDUP` tag 的课程无法被新版 `external_id` upsert 匹配；新版会跳过这些日期并提示先清理，避免同一天出现新旧两份课表。
-- **离线快照是冻结视图**：`BUILDUP.html` 不会自动刷新 intervals.icu 数据，画像重算、推送与设置修改仍需本地服务；离线复盘/目标/力量打卡只保存在打开它的浏览器（`localStorage`），不写回 `data/*.json`。重新生成需要服务运行；真实数据快照不要提交或分享。
+- **直连模式依赖网络与浏览器存储**：实时读取、重排与推送需要能访问 intervals.icu 与 Pyodide CDN（首次加载约 12 MB，之后浏览器缓存）；完全离线不能重新读取数据。API Key、复盘、目标、画像、打卡、周课表与动态状态只保存在当前浏览器 `localStorage`，换浏览器/清缓存会丢失；必须用「导出备份 (JSON)」迁移。API Key 为浏览器端明文存储，共享设备请谨慎；如需重新生成备份/换用其它设备，导入后重新填写 Key。
 - **无后台常驻同步**：数据在打开页面 / 刷新 / 切换范围时拉取；没有本地长周期数据库缓存（仅运动员档案 180 秒内存缓存）。适合作为每日打开的工作台，而非长期数据仓库。
 - **字段差异**：不同运动类型、设备与 Strava 来源可能缺少功率、心率、距离、RPE 或负荷；缺失字段统一显示 `--`，部分汇总会显示「无数据」而非 0。
 - **自动选日期**：只回看 30 天；如果你希望默认永远停在今天，可以修改 `app/main.py` 的 `DAY_LOOKBACK_DAYS` 与 `static/js/daily.js` 的加载逻辑。

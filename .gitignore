@@ -15,5 +15,4 @@ node_modules/
 .tmp*/
 .tmp_*
 *.bak
-BUILDUP.html
-BUILDUP-*.html
+BUILDUP-backup*.json

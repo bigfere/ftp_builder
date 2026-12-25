@@ -1,6 +1,6 @@
 /* BUILDUP app shell: status, navigation, settings dialog, toasts and modals. */
 
-import { api } from "./api.js";
+import { api } from "buildup-api";
 import { createDailyController } from "./daily.js";
 import { createGoalsController } from "./goals.js";
 import { createCoachController } from "./coach.js";
@@ -632,6 +632,18 @@ function bindSettings() {
     savingSettings = false;
     updateSettingsButtons();
   });
+
+  // Direct-mode events: local storage backup/import notices, and an auth/401
+  // prompt that opens the settings dialog so the user can fix the API key.
+  window.addEventListener("buildup:toast", (event) => {
+    const detail = event.detail || {};
+    if (detail.message) toast(detail.message, detail.tone || "info");
+  });
+  window.addEventListener("buildup:open-settings", (event) => {
+    const detail = event.detail || {};
+    if (detail.message) toast(detail.message, "error");
+    openSettings();
+  });
 }
 
 // --- Global bindings --------------------------------------------------------
@@ -714,6 +726,9 @@ async function init() {
   updateSettingsButtons();
   await loadStatus();
   refreshShell();
+  if (window.__BUILDUP_DIRECT__ && !state.status?.apiKeySet) {
+    window.setTimeout(() => openSettings(), 80);
+  }
   await switchView(viewFromHash(), { initial: true });
 }
 

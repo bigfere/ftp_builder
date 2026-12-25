@@ -10,8 +10,15 @@
   <link rel="preload" href="/static/fonts/manrope-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/static/fonts/barlow-condensed-600.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/static/css/styles.css">
-  <script src="/static/vendor/chart.umd.min.js" defer></script>
-  <script type="module" src="/static/js/app.js"></script>
+<script src="/static/vendor/chart.umd.min.js" defer></script>
+<script type="importmap">
+{
+  "imports": {
+    "buildup-api": "/static/js/api.js"
+  }
+}
+</script>
+<script type="module" src="/static/js/app.js"></script>
 </head>
 <body>
   <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -24,7 +31,8 @@
     <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M10 12h10M4 18h9M17 18h3"/><circle cx="15" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="15" cy="18" r="2"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
-    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></symbol>
+<symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 21h16"/></symbol>
     <symbol id="i-save" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></symbol>
     <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.4l2.4 2.4 4.7-5.4"/></symbol>
@@ -858,6 +866,32 @@
         </form>
 
         <section class="profile-preview" id="settingsProfile" aria-label="运动员档案"></section>
+        <section class="direct-backup" id="directBackupSection" hidden aria-label="纯前端直连模式与本地备份">
+          <div class="direct-backup-head">
+            <div>
+              <div class="eyebrow eyebrow--sm">DIRECT MODE · LOCAL STORAGE</div>
+              <h3>纯前端直连模式 · 本地数据备份</h3>
+            </div>
+            <span class="coach-pill coach-pill--accent">file:// 直连</span>
+          </div>
+          <p class="form-note">
+            API Key、每日复盘、长线目标、教练画像、力量打卡、本周课表与动态调休状态都保存在当前浏览器的
+            <code>localStorage</code>；页面直接请求 intervals.icu，不经过任何本地后端。清除浏览器数据或换电脑前，请先导出备份。
+          </p>
+          <div class="direct-backup-actions">
+            <button class="btn btn--soft btn--sm" type="button" id="exportBackupBtn">
+              <svg class="icon"><use href="#i-download"></use></svg><span>导出备份 (JSON)</span>
+            </button>
+            <button class="btn btn--soft btn--sm" type="button" id="importBackupBtn">
+              <svg class="icon"><use href="#i-upload"></use></svg><span>导入备份 (JSON)</span>
+            </button>
+            <input type="file" id="importBackupFile" accept="application/json,.json" hidden>
+          </div>
+          <p class="form-note direct-backup-note">
+            备份不包含 API Key（导入后请重新填写 Key）。若首次在直连模式使用，请先导入此前保存的备份，或从上一版本导出的
+            <code>BUILDUP-backup.json</code> 恢复复盘/目标/教练记录。
+          </p>
+        </section>
       </div>
       <footer class="modal-foot">
         <button class="btn btn--ghost" type="button" id="testConnectionBtn">

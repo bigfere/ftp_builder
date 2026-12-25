@@ -1,5 +1,7 @@
 /* Thin fetch wrapper around the local BUILDUP backend. */
 
+import { directApi } from "./direct-engine.js";
+
 export class ApiError extends Error {
   constructor(message, { status = 0, code = "request_failed", fields = null } = {}) {
     super(message);
@@ -71,7 +73,7 @@ async function request(path, { method = "GET", body, signal } = {}) {
 
 const encode = (value) => encodeURIComponent(String(value));
 
-export const api = {
+const backendApi = {
   getHealth(settings = {}) {
     return request("/api/health", settings);
   },
@@ -158,3 +160,7 @@ export const api = {
     return request("/api/coach/push", { method: "POST", body: payload });
   },
 };
+
+// Direct mode (index.html opened via file://) bypasses the local backend
+// entirely: directApi talks to intervals.icu and keeps data in localStorage.
+export const api = window.__BUILDUP_DIRECT__ ? directApi : backendApi;
